@@ -142,10 +142,11 @@ class AudioHardeningTests(unittest.TestCase):
              if "json_body" in call.kwargs], ["failed", "failed"])
 
     def test_cached_reminder_fires_while_each_http_path_is_stalled_for_125_virtual_seconds(self):
-        for blocked_path in ("send_telemetry", "send_heartbeat", "poll_and_execute_commands", "upload_evidence"):
+        for blocked_path in ("send_telemetry", "send_heartbeat", "upload_evidence"):
             with self.subTest(blocked_path=blocked_path):
                 entered = threading.Event()
                 release = threading.Event()
+                command_polled = threading.Event()
                 stop_io = threading.Event()
                 scheduler = ReminderScheduler(self.player, cache_dir=self.root,
                                               asset_resolver=lambda _: self.player.chime_path)
@@ -184,6 +185,15 @@ class AudioHardeningTests(unittest.TestCase):
                     io.start()
                     try:
                         self.assertTrue(entered.wait(2))
+                        runtime.client.poll_and_execute_commands.side_effect = command_polled.set
+                        commands = threading.Thread(target=main_edge.AnNhaEdgeRuntime._command_loop, args=(runtime,))
+                        commands.start()
+                        try:
+                            self.assertTrue(command_polled.wait(1))
+                        finally:
+                            stop_io.set()
+                            commands.join(timeout=2)
+
                         reminder_runtime = SimpleNamespace(
                             update_lock=threading.RLock(), maintenance_until=0,
                             _stop_event=SimpleNamespace(is_set=lambda: elapsed > 125, wait=delay),

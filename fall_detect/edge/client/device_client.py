@@ -153,6 +153,7 @@ class DeviceClient:
         self.assets_dir.mkdir(parents=True, exist_ok=True)
 
         self._session = requests.Session()
+        self._command_session = requests.Session()
         self._prefetch = ThreadPoolExecutor(max_workers=1, thread_name_prefix="annha-assets")
         self._asset_job: Future | None = None
         self._asset_index = 0
@@ -212,6 +213,7 @@ class DeviceClient:
         self._prefetch.shutdown(wait=True, cancel_futures=True)
         self.tb.stop()
         self._session.close()
+        self._command_session.close()
 
     def on_config_updated(self, callback: Callable[[dict[str, Any]], None]) -> None:
         """Đăng ký hàm callback nhận cấu hình mới từ Backend (lịch nhắc, ngưỡng môi trường, chế độ AI)."""
@@ -249,7 +251,8 @@ class DeviceClient:
         stream: bool = False,
     ) -> requests.Response:
         url = f"{self.base_url}{path}"
-        resp = self._session.request(
+        session = self._command_session if path.startswith("/api/device/commands") else self._session
+        resp = session.request(
             method=method,
             url=url,
             json=json_body,
@@ -725,7 +728,7 @@ class DeviceClient:
             if durable and not self._reserve_audio_receipt(cmd_id):
                 # Leave the command pending on the server until capacity returns or it expires.
                 continue
-            if cmd.get("status") == "pending":
+            if cmd.get("status") == "pending" and cmd.get("kind") not in ("ptz_move", "ptz_center"):
                 self._ack_command(cmd_id, "accepted", "")
             if not self._ack_command(cmd_id, "executing", ""):
                 if durable:

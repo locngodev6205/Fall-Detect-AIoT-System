@@ -202,7 +202,7 @@ class AnNhaEdgeRuntime:
         live_fps: float = 5.0,
         heartbeat_interval_s: float = 10.0,
         telemetry_interval_s: float = 10.0,
-        command_poll_interval_s: float = 2.0,
+        command_poll_interval_s: float = 0.5,
         snapshot_interval_s: float = 30.0,
         thingsboard_enabled: bool = False,
         tb_host: str = "127.0.0.1",
@@ -346,6 +346,8 @@ class AnNhaEdgeRuntime:
 
     @maintenance_guard
     def _on_web_command(self, cmd: dict[str, Any]) -> tuple[bool, str] | Future:
+        if self._stop_event.is_set():
+            return False, "Thiết bị đang dừng."
         kind = str(cmd.get("kind") or "")
         if kind in ("ptz_move", "ptz_center"):
             return self.tracker.execute_ptz_command(cmd)
@@ -476,7 +478,6 @@ class AnNhaEdgeRuntime:
     def _background_io_loop(self) -> None:
         next_hb = 0.0
         next_tel = 0.0
-        next_cmd = 0.0
         next_snap = time.monotonic() + 2.0
         next_evidence = 0.0
 
@@ -514,11 +515,6 @@ class AnNhaEdgeRuntime:
                     )
                     next_hb = now + self.heartbeat_interval_s
 
-                # 3. Nhận lệnh điều khiển PTZ / Âm thanh từ Web
-                if self.device_token and now >= next_cmd:
-                    self.client.poll_and_execute_commands()
-                    next_cmd = now + self.command_poll_interval_s
-
                 if self.device_token:
                     self.immobility_events.flush(self.client, now)
 
@@ -534,6 +530,16 @@ class AnNhaEdgeRuntime:
                 logger.warning("[EdgeRuntime] Lỗi chu kỳ nền: %s", exc)
 
             self._stop_event.wait(0.25)
+
+    def _command_loop(self) -> None:
+        while self.device_token and not self._stop_event.is_set():
+            started = time.monotonic()
+            try:
+                self.client.poll_and_execute_commands()
+            except Exception:
+                logger.exception("[EdgeRuntime] Lỗi xử lý lệnh.")
+            elapsed = time.monotonic() - started
+            self._stop_event.wait(max(0, self.command_poll_interval_s - elapsed))
 
     def _reminder_loop(self) -> None:
         while not self._stop_event.is_set():
@@ -982,10 +988,12 @@ class AnNhaEdgeRuntime:
         t_reminder = threading.Thread(target=self._reminder_loop, name="annha-edge-reminders", daemon=True)
         t_vis = threading.Thread(target=self._vision_loop, name="annha-edge-vision", daemon=True)
         t_safe.start()
+        t_cmd = threading.Thread(target=self._command_loop, name="annha-edge-commands", daemon=True)
         t_io.start()
+        t_cmd.start()
         t_reminder.start()
         t_vis.start()
-        self._workers = [t_safe, t_io, t_reminder, t_vis]
+        self._workers = [t_safe, t_io, t_cmd, t_reminder, t_vis]
         return self
 
     def stop(self) -> None:
@@ -1070,7 +1078,7 @@ def main(argv: list[str] | None = None) -> int:
         live_fps=float(os.getenv("LIVE_STREAM_FPS", "5.0")),
         heartbeat_interval_s=float(os.getenv("HEARTBEAT_INTERVAL_S", "10.0")),
         telemetry_interval_s=float(os.getenv("TELEMETRY_INTERVAL_S", "10.0")),
-        command_poll_interval_s=float(os.getenv("COMMAND_POLL_INTERVAL_S", "2.0")),
+        command_poll_interval_s=float(os.getenv("COMMAND_POLL_INTERVAL_S", "0.5")),
         snapshot_interval_s=float(os.getenv("SNAPSHOT_INTERVAL_S", "30.0")),
         thingsboard_enabled=os.getenv("THINGSBOARD_ENABLED", "false").lower() == "true",
         tb_host=os.getenv("TB_HOST", "127.0.0.1"),
