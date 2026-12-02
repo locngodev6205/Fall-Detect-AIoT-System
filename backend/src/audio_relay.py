@@ -2,6 +2,7 @@
 import asyncio
 from contextlib import suppress
 import json
+import time
 from uuid import uuid4
 
 from fastapi import HTTPException, WebSocketDisconnect
@@ -11,7 +12,8 @@ MAX_SESSION_BYTES = 1024 * 1024
 
 
 class AudioRelay:
-    def __init__(self, authorize, identify, close, devices, senders, media_sessions):
+    def __init__(self, authorize, identify, close, devices, senders, media_sessions, *,
+                 viewer_authorization=None, authorization_deadline=None):
         self.authorize = authorize
         self.identify = identify
         self.close = close
@@ -19,27 +21,68 @@ class AudioRelay:
         self.senders = senders
         self.media_sessions = media_sessions
         self.replies = {}
+        self.viewer_authorization = viewer_authorization
+        self.authorization_deadline = authorization_deadline
+        self.device_deadlines = {}
+
+    async def _verify_device(self, socket):
+        started = time.monotonic()
+        camera, _ = await asyncio.to_thread(self.identify, socket)
+        deadline = (self.authorization_deadline(started, camera.get("credential_expires_at"))
+                    if self.authorization_deadline else None)
+        return camera["id"], deadline
+
+    async def _verify_viewer(self, socket, camera_id):
+        if self.viewer_authorization is None:
+            return await asyncio.to_thread(self.authorize, socket, camera_id, "audio"), None
+        started = time.monotonic()
+        token, expires_at = await asyncio.to_thread(self.viewer_authorization, socket, camera_id, "audio")
+        return token, self.authorization_deadline(started, expires_at)
 
     async def device(self, socket):
         try:
-            camera, _ = await asyncio.to_thread(self.identify, socket)
+            camera_id, deadline = await self._verify_device(socket)
         except HTTPException:
             await self.close(socket)
             return
-        camera_id = camera["id"]
         if camera_id in self.devices:
             await self.close(socket, 1013)
             return
         self.devices[camera_id] = socket
+        self.device_deadlines[socket] = deadline
+        verifier = None
+
+        async def renew_device():
+            await asyncio.sleep(3)
+            try:
+                while self.devices.get(camera_id) is socket:
+                    verified_camera, new_deadline = await self._verify_device(socket)
+                    if verified_camera != camera_id or self.devices.get(camera_id) is not socket:
+                        break
+                    self.device_deadlines[socket] = new_deadline
+                    await asyncio.sleep(3)
+            except Exception:
+                pass
+            self.device_deadlines[socket] = 0
+            await self.close(socket)
+
         try:
             await socket.accept()
-            while True:
+            if deadline is not None:
+                verifier = asyncio.create_task(renew_device())
+            while self.devices.get(camera_id) is socket:
                 try:
                     reply = await asyncio.wait_for(socket.receive_json(), 3)
                 except asyncio.TimeoutError:
-                    await asyncio.to_thread(self.identify, socket)
-                    continue
-                await asyncio.to_thread(self.identify, socket)
+                    reply = None
+                if deadline is None:
+                    verified_camera, _ = await self._verify_device(socket)
+                    if verified_camera != camera_id:
+                        break
+                elif time.monotonic() >= self.device_deadlines.get(socket, 0):
+                    break
+                if self.devices.get(camera_id) is not socket:
+                    break
                 pending = self.replies.get(camera_id)
                 if pending and pending[0] is socket and isinstance(reply, dict):
                     _, session_id, future = pending
@@ -48,6 +91,10 @@ class AudioRelay:
         except (WebSocketDisconnect, RuntimeError, HTTPException, ValueError):
             pass
         finally:
+            if verifier:
+                verifier.cancel()
+                await asyncio.gather(verifier, return_exceptions=True)
+            self.device_deadlines.pop(socket, None)
             pending = self.replies.get(camera_id)
             if pending and pending[0] is socket and not pending[2].done():
                 pending[2].set_result("unavailable")
@@ -71,7 +118,7 @@ class AudioRelay:
 
     async def browser(self, socket, camera_id):
         try:
-            token = await asyncio.to_thread(self.authorize, socket, camera_id, "audio")
+            token, deadline = await self._verify_viewer(socket, camera_id)
         except HTTPException:
             await self.close(socket)
             return
@@ -87,17 +134,46 @@ class AudioRelay:
         started = False
         total = 0
         close_code = 1000
+        verifier = None
+
+        async def renew_viewer():
+            nonlocal deadline
+            await asyncio.sleep(3)
+            try:
+                while socket in self.media_sessions:
+                    _, new_deadline = await self._verify_viewer(socket, camera_id)
+                    if socket not in self.media_sessions:
+                        break
+                    deadline = new_deadline
+                    await asyncio.sleep(3)
+            except Exception:
+                pass
+            self.media_sessions.pop(socket, None)
+            await self.close(socket)
+
+        def valid_session():
+            now = time.monotonic()
+            peer_deadline = self.device_deadlines.get(peer)
+            return (socket in self.media_sessions and self.devices.get(camera_id) is peer
+                    and (deadline is None or now < deadline)
+                    and (peer_deadline is None or now < peer_deadline))
+
         try:
             await socket.accept()
+            if deadline is not None:
+                verifier = asyncio.create_task(renew_viewer())
             async with asyncio.timeout(60):
                 metadata = await asyncio.wait_for(socket.receive_json(), 5)
                 if not isinstance(metadata, dict) or metadata.get("mime") not in ("audio/webm", "audio/ogg"):
                     close_code = 1003
                     return
+                if not valid_session():
+                    close_code = 1008
+                    return
                 started = True
                 ready = await self.exchange(camera_id, peer, session_id, lambda: peer.send_json(
                     {"type": "start", "mime": metadata["mime"], "session": session_id}), "ready", 2)
-                if not ready:
+                if not ready or not valid_session():
                     close_code = 1013
                     return
                 await socket.send_json({"type": "ready", "protocol": 2})
@@ -115,7 +191,11 @@ class AudioRelay:
                     if not chunk or len(chunk) > MAX_CHUNK or total > MAX_SESSION_BYTES:
                         close_code = 1009
                         break
-                    await asyncio.to_thread(self.authorize, socket, camera_id, "audio")
+                    if deadline is None:
+                        await self._verify_viewer(socket, camera_id)
+                    if not valid_session():
+                        close_code = 1008
+                        break
                     if not await self.exchange(camera_id, peer, session_id, lambda: peer.send_bytes(chunk),
                                                "received", 0.75):
                         close_code = 1013
@@ -125,6 +205,9 @@ class AudioRelay:
         except (WebSocketDisconnect, RuntimeError, asyncio.TimeoutError, ValueError):
             close_code = 1011
         finally:
+            if verifier:
+                verifier.cancel()
+                await asyncio.gather(verifier, return_exceptions=True)
             try:
                 if started:
                     with suppress(Exception):

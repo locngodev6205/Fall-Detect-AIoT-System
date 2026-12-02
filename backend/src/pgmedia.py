@@ -150,7 +150,10 @@ async def browser_frames(socket:WebSocket,camera_id:str):
         await close(socket)
 
 
-audio_relay = AudioRelay(authorize, device_identity, close, audio_devices, audio_senders, media_sessions)
+audio_relay = AudioRelay(
+    authorize, device_identity, close, audio_devices, audio_senders, media_sessions,
+    viewer_authorization=viewer_authorization, authorization_deadline=authorization_deadline,
+)
 
 
 @router.websocket('/ws/device/audio')

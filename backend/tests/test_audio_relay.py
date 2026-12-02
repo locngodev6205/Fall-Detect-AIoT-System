@@ -1,5 +1,6 @@
 """In-process WebSocket integration with isolated identity fixtures."""
 from contextlib import suppress
+import time
 import unittest
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
@@ -9,6 +10,7 @@ from backend.src.audio_relay import AudioRelay, MAX_CHUNK
 
 
 class AudioRelayTests(unittest.TestCase):
+    use_lease = False
     def setUp(self):
         def authorize(socket, camera_id, permission):
             if (camera_id, permission, socket.cookies.get("session"), socket.headers.get("origin")) != (
@@ -26,7 +28,19 @@ class AudioRelayTests(unittest.TestCase):
             with suppress(RuntimeError):
                 await socket.close(code)
 
-        self.relay = AudioRelay(authorize, identify, close, {}, {}, {})
+        self.viewer_checks = 0
+
+        def viewer_authorization(socket, camera_id, permission):
+            self.viewer_checks += 1
+            return authorize(socket, camera_id, permission), None
+
+        options = {}
+        if self.use_lease:
+            options = {
+                "viewer_authorization": viewer_authorization,
+                "authorization_deadline": lambda started, _: started + 8,
+            }
+        self.relay = AudioRelay(authorize, identify, close, {}, {}, {}, **options)
         app = FastAPI()
 
         @app.websocket("/device")
@@ -112,3 +126,28 @@ class AudioRelayTests(unittest.TestCase):
         with self.assertRaises(WebSocketDisconnect):
             with self.client.websocket_connect("/browser/cam", headers=self.browser_headers) as browser:
                 browser.receive_json()
+
+class AudioRelayLeaseTests(AudioRelayTests):
+    use_lease = True
+
+    def test_active_lease_does_not_query_for_every_chunk(self):
+        with self.client.websocket_connect("/device", headers=self.device_headers) as device:
+            with self.client.websocket_connect("/browser/cam", headers=self.browser_headers) as browser:
+                session = self.start(browser, device)
+                for chunk in (b"first", b"second", b"third"):
+                    browser.send_bytes(chunk)
+                    self.assertEqual(device.receive_bytes(), chunk)
+                    device.send_json({"type": "received", "session": session})
+                browser.send_json({"type": "stop"})
+                self.assertEqual(device.receive_json()["type"], "stop")
+                self.assertEqual(self.viewer_checks, 1)
+
+    def test_expired_viewer_lease_does_not_forward_audio(self):
+        with self.client.websocket_connect("/device", headers=self.device_headers) as device:
+            self.relay.authorization_deadline = lambda started, _: started + .15
+            with self.client.websocket_connect("/browser/cam", headers=self.browser_headers) as browser:
+                session = self.start(browser, device)
+                time.sleep(.2)
+                browser.send_bytes(b"expired")
+                self.assertEqual(device.receive_json(), {"type": "stop", "session": session})
+                self.assertEqual(browser.receive()["code"], 1008)
