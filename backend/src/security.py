@@ -1,3 +1,4 @@
+from .native_sessions import session_token
 import hashlib
 import hmac
 import os
@@ -71,7 +72,7 @@ def session_user(token):
 
 
 def user(request: Request):
-    result = session_user(request.cookies.get(COOKIE))
+    result = session_user(session_token(request))
     if request.method not in ('GET', 'HEAD', 'OPTIONS'):
         supplied = request.headers.get('x-csrf-token', '')
         if not hmac.compare_digest(supplied, result['csrf']):

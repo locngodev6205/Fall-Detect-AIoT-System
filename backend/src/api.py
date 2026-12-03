@@ -118,6 +118,13 @@ def login(payload:m.Login,request:Request,response:Response):
     return {'user':public_user(row),'csrf':csrf}
 
 
+@router.post('/auth/native/login')
+def native_login(payload:m.Login,request:Request,response:Response):
+    from .native_sessions import native_login_result
+    # Reuse password verification, verified-email requirement, throttling and session creation.
+    return native_login_result(login(payload,request,response),response,SESSION_SECONDS)
+
+
 @router.get('/auth/me')
 def me(current:Current):
     return {'user':public_user(current),'csrf':current['csrf']}
@@ -605,6 +612,29 @@ def event_updates(event_id:str,current:Current,page:int=1,page_size:int=10):
     return page_result(items,total,page,page_size)
 
 
+@router.get('/events/{event_id}/timeline')
+def event_timeline(event_id:str,current:Current,page:int=1,page_size:int=10):
+    if page<1 or not 1<=page_size<=100:
+        raise HTTPException(422,'Trang hoặc kích thước trang không hợp lệ.')
+    source=""" FROM (
+      SELECT 'update' AS kind,'update:'||sequence AS id,observed_at AS occurred_at,
+        sequence,observation,severity,NULL AS user_name,NULL AS action,NULL AS note
+      FROM event_updates WHERE event_id=?
+      UNION ALL
+      SELECT 'action' AS kind,'action:'||a.id AS id,a.created_at AS occurred_at,
+        NULL AS sequence,NULL AS observation,NULL AS severity,u.name AS user_name,a.action,a.note
+      FROM actions a JOIN users u ON u.id=a.user_id WHERE a.event_id=?
+    ) AS history"""
+    with db.connect() as conn:
+        conn.execute('BEGIN')
+        scoped_event(conn,event_id,current['id'])
+        args=(event_id,event_id)
+        total=conn.execute('SELECT count(*)'+source,args).fetchone()[0]
+        rows=conn.execute('SELECT *'+source+' ORDER BY julianday(occurred_at) DESC,sequence DESC,id DESC LIMIT ? OFFSET ?',
+          (*args,page_size,(page-1)*page_size)).fetchall()
+    return page_result([dict(row) for row in rows],total,page,page_size)
+
+
 @router.post('/events/{event_id}/actions')
 async def event_action(event_id:str,payload:m.Action,current:Current):
     with db.connect() as conn:
@@ -840,7 +870,7 @@ def assets(home_id:str,current:Current,page:int|None=None,page_size:int=10,camer
 
 async def write_asset(request,home_id,camera_id,event_id=None):
     mime=request.headers.get('content-type','').split(';')[0]
-    extensions={'image/jpeg':'.jpg','image/png':'.png','video/mp4':'.mp4','video/webm':'.webm','audio/webm':'.webm','audio/mpeg':'.mp3','audio/wav':'.wav','audio/ogg':'.ogg'}
+    extensions={'image/jpeg':'.jpg','image/png':'.png','video/mp4':'.mp4','video/webm':'.webm','audio/webm':'.webm','audio/mpeg':'.mp3','audio/wav':'.wav','audio/ogg':'.ogg','audio/mp4':'.m4a'}
     if mime not in extensions: raise HTTPException(415,'Định dạng file chưa được hỗ trợ.')
     asset_id=db.uid();filename=asset_id+extensions[mime];path=db.MEDIA_ROOT/filename
     size=0;prefix=b''
@@ -860,7 +890,7 @@ async def write_asset(request,home_id,camera_id,event_id=None):
         signatures={'image/jpeg':prefix.startswith(b'\xff\xd8\xff'),'image/png':prefix.startswith(b'\x89PNG\r\n\x1a\n'),
                     'audio/wav':prefix.startswith(b'RIFF') and prefix[8:12]==b'WAVE','audio/ogg':prefix.startswith(b'OggS'),
                     'audio/mpeg':prefix.startswith(b'ID3') or prefix[:2] in (b'\xff\xfb',b'\xff\xf3',b'\xff\xf2'),
-                    'audio/webm':prefix.startswith(b'\x1aE\xdf\xa3'),'video/webm':prefix.startswith(b'\x1aE\xdf\xa3'),'video/mp4':prefix[4:8]==b'ftyp'}
+                    'audio/webm':prefix.startswith(b'\x1aE\xdf\xa3'),'video/webm':prefix.startswith(b'\x1aE\xdf\xa3'),'video/mp4':prefix[4:8]==b'ftyp','audio/mp4':prefix[4:8]==b'ftyp'}
         if not signatures.get(mime): raise HTTPException(415,'Nội dung file không khớp định dạng khai báo.')
         from urllib.parse import unquote
         name=unquote(request.headers.get('x-file-name','Tài nguyên'))[:160]

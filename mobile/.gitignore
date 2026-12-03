@@ -1,0 +1,17 @@
+node_modules/
+.expo/
+dist/
+/android/
+/ios/
+modules/**/android/build/
+modules/**/android/.gradle/
+.env
+.env.*.local
+*.apk
+*.aab
+coverage/
+
+.build-cache/
+google-services.json
+*firebase-adminsdk*.json
+*service-account*.json

@@ -200,6 +200,15 @@ class Heartbeat(Model):
     bluetooth: dict | None = None
     audio_output: AudioOutputReport | None = None
 
+    @field_validator('capabilities', mode='before')
+    @classmethod
+    def legacy_landmark_report(cls, value):
+        # Older edge builds reported this display setting as a capability.
+        # Ignore only this known boolean; configuration still comes from SmartModes.
+        if isinstance(value, dict) and type(value.get('show_landmarks')) is bool:
+            return {key: item for key, item in value.items() if key != 'show_landmarks'}
+        return value
+
 class ConfigAck(Model):
     version: int = Field(ge=1)
     success: bool

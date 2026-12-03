@@ -1,4 +1,5 @@
 """AnNhà application entry point."""
+from .native_sessions import session_token
 import asyncio
 from contextlib import asynccontextmanager, suppress
 import json
@@ -194,7 +195,7 @@ def get_device_telemetry():
 
 @app.websocket('/ws/alerts')
 async def websocket_alerts(socket:WebSocket):
-    token=socket.cookies.get(COOKIE)
+    token=session_token(socket)
     home_id=socket.query_params.get('home_id','')
     try:
         if not check_origin(socket.headers.get('origin')): raise HTTPException(403,'Invalid origin')

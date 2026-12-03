@@ -53,6 +53,10 @@ class BusinessTests(unittest.TestCase):
         client.headers['Authorization']='Bearer '+provision['device_token']
         return client
 
+    def test_combined_event_timeline_newest_first(self):
+        from backend.tests.event_timeline_cases import exercise_event_timeline
+        exercise_event_timeline(self)
+
     def test_show_landmarks_setting_reaches_edge_configuration(self):
         owner,_=self.account('landmarks-owner@example.com')
         _,_,camera,provision=self.home_camera(owner)

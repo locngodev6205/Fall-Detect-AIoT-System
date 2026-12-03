@@ -114,11 +114,11 @@ class CloudinaryStorage:
     _mime_to_resource = {'image/jpeg': 'image', 'image/png': 'image',
                          'video/mp4': 'video', 'video/webm': 'video',
                          'audio/webm': 'video', 'audio/mpeg': 'video',
-                         'audio/wav': 'video', 'audio/ogg': 'video'}
+                         'audio/wav': 'video', 'audio/ogg': 'video', 'audio/mp4': 'video'}
     _mime_to_format = {'image/jpeg': 'jpg', 'image/png': 'png',
                        'video/mp4': 'mp4', 'video/webm': 'webm',
                        'audio/webm': 'webm', 'audio/mpeg': 'mp3',
-                       'audio/wav': 'wav', 'audio/ogg': 'ogg'}
+                       'audio/wav': 'wav', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a'}
 
     def __init__(self, config: dict[str, str] | None = None, sdk=None,
                  opener=None, environment: str | None = None):
