@@ -153,6 +153,41 @@ audio { max-width:100%;margin:16px 0; }
 .demo-notice strong { font-size:14px; }
 .overview-cameras { grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr);gap:20px;align-items:stretch; }
 .camera-photo.real-camera,.overview-cameras > .camera-photo.real-camera { display:block;position:relative;width:100%;height:auto;min-height:0;aspect-ratio:4/3;border:0;padding:0;overflow:hidden;border-radius:14px;text-align:left;background:#0c1c21; }
+.camera-detail-monitor {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) clamp(290px,30%,360px);
+  gap:18px;
+  align-items:start;
+}
+.camera-detail-controls { display:grid;gap:12px;min-width:0; }
+.camera-detail-controls > .panel { padding:16px;margin:0; }
+.camera-detail-controls .ptz-header { gap:8px; }
+.camera-detail-controls .ptz-header h2 { font-size:18px; }
+.camera-detail-controls .ptz-header p { font-size:13px;margin-bottom:0; }
+.camera-detail-controls .ptz-dpad { grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-block:10px; }
+.camera-detail-controls .ptz-btn { min-height:42px;padding:6px 4px;gap:4px;font-size:12px; }
+.camera-photo.real-camera.camera-detail-stream { max-width:min(960px,80svh);margin-inline:auto; }
+.camera-photo.real-camera.camera-detail-stream:fullscreen { width:100%;height:100%;max-width:none;aspect-ratio:auto;border-radius:0; }
+.photo-actions { display:flex;align-items:center;gap:8px; }
+.photo-fullscreen {
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  border:1px solid #ffffff55;
+  border-radius:8px;
+  background:#142a2ef0;
+  color:white;
+  cursor:pointer;
+}
+.photo-fullscreen:hover { background:#1f4349; }
+@media(max-width:960px) {
+  .camera-detail-monitor { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:480px) {
+  .camera-detail-stream .photo-top { flex-wrap:nowrap; }
+  .camera-detail-stream .photo-source { display:none; }
+}
 .camera-photo.real-camera > img { display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0c1c21; }
 .camera-photo.clickable { cursor:pointer; }
 .camera-photo.clickable:hover > img { filter:brightness(.97); }

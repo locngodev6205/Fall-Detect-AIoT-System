@@ -175,41 +175,44 @@ export function CameraDetail({ id }) {
   const validTimeout = Number.isFinite(timeoutMinutes) && timeoutSeconds >= 1 && timeoutMinutes <= MAX_IMMOBILITY_MINUTES;
 
   return <><Heading title={camera.name} text={`Kết nối cuối: ${dateTime(camera.last_seen)}`}/>
-    {can(camera, 'audio') && <section className="panel camera-live-audio-panel"><LiveAudio cameraId={id} disabled={!camera.online}/></section>}
-    <CameraImage camera={camera} roomName={rooms.find(room => room.id === camera.room_id)?.name}/>
+    <div className="camera-detail-monitor">
+      <CameraImage fullscreen className="camera-detail-stream" camera={camera} roomName={rooms.find(room => room.id === camera.room_id)?.name}/>
+      <div className="camera-detail-controls">
+        <section className="panel ptz-panel">
+          <div className="ptz-header">
+            <div>
+              <h2>Điều khiển góc quay PTZ</h2>
+              <p>Xoay Pan/Tilt thủ công hoặc đưa về góc chuẩn trung tâm 90°.</p>
+            </div>
+            <label className="ptz-step-select">
+              <span>Bước xoay</span>
+              <select value={stepDeg} onChange={e => setStepDeg(Number(e.target.value))} disabled={!canControlPtz}>
+                <option value={5}>5° (Mịn)</option>
+                <option value={10}>10° (Chuẩn)</option>
+                <option value={15}>15° (Nhanh)</option>
+              </select>
+            </label>
+          </div>
+          <div className="ptz-dpad" role="group" aria-label="Bàn phím xoay camera PTZ">
+            <span className="ptz-spacer" aria-hidden="true"/>
+            <Button kind="secondary-btn ptz-btn" disabled={!canControlPtz || !!ptzBusy} onClick={() => sendPtz('ptz_move', 'UP', 'lên trên')} aria-label="Xoay camera lên trên"><ArrowUp/>Lên</Button>
+            <span className="ptz-spacer" aria-hidden="true"/>
+            <Button kind="secondary-btn ptz-btn" disabled={!canControlPtz || !!ptzBusy} onClick={() => sendPtz('ptz_move', 'LEFT', 'sang trái')} aria-label="Xoay camera sang trái"><ArrowLeft/>Trái</Button>
+            <Button kind="ptz-btn ptz-center-btn" disabled={!canControlPtz || !!ptzBusy} onClick={() => sendPtz('ptz_center')} aria-label="Đưa camera về góc giữa 90 độ"><Crosshair/>Giữa 90°</Button>
+            <Button kind="secondary-btn ptz-btn" disabled={!canControlPtz || !!ptzBusy} onClick={() => sendPtz('ptz_move', 'RIGHT', 'sang phải')} aria-label="Xoay camera sang phải"><ArrowRight/>Phải</Button>
+            <span className="ptz-spacer" aria-hidden="true"/>
+            <Button kind="secondary-btn ptz-btn" disabled={!canControlPtz || !!ptzBusy} onClick={() => sendPtz('ptz_move', 'DOWN', 'xuống dưới')} aria-label="Xoay camera xuống dưới"><ArrowDown/>Xuống</Button>
+            <span className="ptz-spacer" aria-hidden="true"/>
+          </div>
+          <small className="ptz-hint">
+            {ptzStatus || (camera.online ? 'Giới hạn an toàn cơ khí: Pan 30°–150° · Tilt 45°–135°.' : 'Thiết bị đang offline — lệnh PTZ sẽ được thực thi nếu thiết bị kết nối lại trong 30 giây.')}
+          </small>
+        </section>
+        {can(camera, 'audio') && <section className="panel camera-live-audio-panel"><LiveAudio cameraId={id} disabled={!camera.online}/></section>}
+      </div>
+    </div>
     <div className="notice">Luồng hình chỉ hiển thị trực tiếp khi đang nhận frame mới từ thiết bị. Khi luồng gián đoạn, giao diện chuyển sang ảnh gần nhất và giữ thời điểm nhận để tránh nhầm với tình hình hiện tại.</div>
     <div className="two-grid">
-      <section className="panel ptz-panel">
-        <div className="ptz-header">
-          <div>
-            <h2>Điều khiển góc quay PTZ</h2>
-            <p>Xoay Pan/Tilt thủ công hoặc đưa về góc chuẩn trung tâm 90°.</p>
-          </div>
-          <label className="ptz-step-select">
-            <span>Bước xoay</span>
-            <select value={stepDeg} onChange={e => setStepDeg(Number(e.target.value))} disabled={!canControlPtz}>
-              <option value={5}>5° (Mịn)</option>
-              <option value={10}>10° (Chuẩn)</option>
-              <option value={15}>15° (Nhanh)</option>
-            </select>
-          </label>
-        </div>
-        <div className="ptz-dpad" role="group" aria-label="Bàn phím xoay camera PTZ">
-          <span className="ptz-spacer" aria-hidden="true"/>
-          <Button kind="secondary-btn ptz-btn" disabled={!canControlPtz || !!ptzBusy} onClick={() => sendPtz('ptz_move', 'UP', 'lên trên')} aria-label="Xoay camera lên trên"><ArrowUp/>Lên</Button>
-          <span className="ptz-spacer" aria-hidden="true"/>
-          <Button kind="secondary-btn ptz-btn" disabled={!canControlPtz || !!ptzBusy} onClick={() => sendPtz('ptz_move', 'LEFT', 'sang trái')} aria-label="Xoay camera sang trái"><ArrowLeft/>Trái</Button>
-          <Button kind="ptz-btn ptz-center-btn" disabled={!canControlPtz || !!ptzBusy} onClick={() => sendPtz('ptz_center')} aria-label="Đưa camera về góc giữa 90 độ"><Crosshair/>Giữa 90°</Button>
-          <Button kind="secondary-btn ptz-btn" disabled={!canControlPtz || !!ptzBusy} onClick={() => sendPtz('ptz_move', 'RIGHT', 'sang phải')} aria-label="Xoay camera sang phải"><ArrowRight/>Phải</Button>
-          <span className="ptz-spacer" aria-hidden="true"/>
-          <Button kind="secondary-btn ptz-btn" disabled={!canControlPtz || !!ptzBusy} onClick={() => sendPtz('ptz_move', 'DOWN', 'xuống dưới')} aria-label="Xoay camera xuống dưới"><ArrowDown/>Xuống</Button>
-          <span className="ptz-spacer" aria-hidden="true"/>
-        </div>
-        <small className="ptz-hint">
-          {ptzStatus || (camera.online ? 'Giới hạn an toàn cơ khí: Pan 30°–150° · Tilt 45°–135°.' : 'Thiết bị đang offline — lệnh PTZ sẽ được thực thi nếu thiết bị kết nối lại trong 30 giây.')}
-        </small>
-      </section>
-
       <section className="panel smart-modes-panel">
         <h2>Chế độ AI & Ban đêm</h2>
         <p>Bật/tắt nhận diện té ngã, bám người tự động và lịch yên tĩnh ban đêm trên thiết bị biên.</p>

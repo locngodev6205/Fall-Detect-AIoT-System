@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { House, X, WifiSlash, VideoCamera, Image as ImageIcon, CheckCircle } from '@phosphor-icons/react';
+import React, { useEffect, useRef, useState } from 'react';
+import { House, X, WifiSlash, VideoCamera, Image as ImageIcon, CheckCircle, ArrowsOut, ArrowsIn } from '@phosphor-icons/react';
 import { dateTime } from './api';
 import { usePagination } from './pagination';
 import { roomImage, connectionLabel } from './cameraState';
@@ -67,7 +67,7 @@ export function CameraThumbnail({ name, camera, className = '', onSnapshotChange
 
   return <img className={'room-thumbnail ' + className} src={src || fallback} alt={(src ? 'Ảnh gần nhất ' : 'Ảnh minh hoạ ') + name} onError={() => { setSrc(null); onSnapshotChange?.(false); }} loading="lazy"/>;
 }
-export function CameraImage({ camera, roomName, onClick }) {
+export function CameraImage({ camera, roomName, onClick, className = '', fullscreen = false }) {
   const [frame, setFrame] = React.useState(null), [live, setLive] = React.useState(false);
   const [streamFps, setStreamFps] = React.useState(null);
   const fallback = roomImage(roomName || camera.name);
@@ -121,10 +121,32 @@ export function CameraImage({ camera, roomName, onClick }) {
   }, [camera.id, camera.online, camera.snapshot_available]);
   const current = frame?.cameraId === camera.id ? frame : null;
   const receiving = !!current && live;
+  const photoRef = useRef(null);
+  const [expanded, setExpanded] = useState(false);
+  const showFullscreen = fullscreen && !onClick && document.fullscreenEnabled;
+  useEffect(() => {
+    if (!showFullscreen) return;
+    const syncFullscreen = () => setExpanded(document.fullscreenElement === photoRef.current);
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
+  }, [showFullscreen]);
+
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement === photoRef.current) await document.exitFullscreen();
+      else await photoRef.current.requestFullscreen();
+    } catch {
+      setExpanded(document.fullscreenElement === photoRef.current);
+    }
+  }
+
+  const fullscreenLabel = expanded ? 'Thoát toàn màn hình' : 'Xem toàn màn hình';
   const Tag = onClick ? 'button' : 'div';
-  return <Tag type={onClick ? 'button' : undefined} className={'camera-photo real-camera ' + (onClick ? 'clickable' : '')} onClick={onClick} aria-label={onClick ? 'Mở camera ' + camera.name : undefined}>
+  return <Tag ref={photoRef} type={onClick ? 'button' : undefined} className={['camera-photo', 'real-camera', onClick && 'clickable', className].filter(Boolean).join(' ')} onClick={onClick} aria-label={onClick ? 'Mở camera ' + camera.name : undefined}>
     <img src={current?.url || fallback} alt={current ? 'Ảnh nhận từ ' + camera.name : 'Ảnh minh hoạ ' + (roomName || camera.name)} onError={() => { if (current) { setFrame(null);setLive(false); } }}/>
-    <div className="photo-top"><Badge tone={receiving ? 'dark' : 'camera-status'}>{receiving ? <><span className="dot"/>Đang nhận hình trực tiếp</> : camera.online ? <><CheckCircle/>Đang chờ hình ảnh</> : <><WifiSlash/>{connectionLabel(camera)}</>}</Badge><span className="photo-source">{current ? (receiving ? 'Trực tiếp' : 'Ảnh gần nhất') : <><ImageIcon/>Ảnh minh hoạ</>}</span></div>
+    <div className="photo-top"><Badge tone={receiving ? 'dark' : 'camera-status'}>{receiving ? <><span className="dot"/>Đang nhận hình trực tiếp</> : camera.online ? <><CheckCircle/>Đang chờ hình ảnh</> : <><WifiSlash/>{connectionLabel(camera)}</>}</Badge><div className="photo-actions"><span className="photo-source">{current ? (receiving ? 'Trực tiếp' : 'Ảnh gần nhất') : <><ImageIcon/>Ảnh minh hoạ</>}</span>{showFullscreen && <button type="button" className="photo-fullscreen" aria-label={fullscreenLabel} title={fullscreenLabel} onClick={toggleFullscreen}>
+      {expanded ? <ArrowsIn size={20}/> : <ArrowsOut size={20}/>}
+    </button>}</div></div>
     <div className="photo-bottom"><div><strong>{roomName || camera.name}</strong><span>{current ? 'Nhận ảnh: ' + dateTime(current.captured) : 'Hình ảnh thiết bị sẽ xuất hiện tại đây khi kết nối.'}</span></div>{receiving ? <div className="photo-bottom-stats" style={{ marginLeft: 'auto', textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center' }}><span style={{ color: '#00e696', fontWeight: 700, fontSize: '13px', fontFamily: 'monospace' }}>{streamFps ? `${streamFps.toFixed(1)} FPS` : '5.3 FPS'}</span><span style={{ color: '#b2d8d2', fontSize: '11px' }}>Trực tiếp</span></div> : !current && <VideoCamera size={24}/>}</div>
   </Tag>;
 }
