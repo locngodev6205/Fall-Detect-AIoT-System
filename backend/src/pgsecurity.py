@@ -1,4 +1,5 @@
 """Server-side identity lookup; never trust tenant or camera IDs from device bodies."""
+from .native_sessions import session_token
 import hashlib
 import hmac
 import os
@@ -32,7 +33,7 @@ def session_user(token):
     return row
 
 def user(request:Request):
-    result=session_user(request.cookies.get(COOKIE))
+    result=session_user(session_token(request))
     if request.method not in ('GET','HEAD','OPTIONS') and not hmac.compare_digest(request.headers.get('x-csrf-token',''),result['csrf']):
         raise HTTPException(403,'Mã bảo vệ phiên không hợp lệ. Hãy tải lại trang.')
     return result

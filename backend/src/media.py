@@ -1,4 +1,5 @@
 """Authenticated, bounded JPEG/audio relay. No public camera URL or arbitrary proxy."""
+from .native_sessions import session_token
 import asyncio
 from contextlib import suppress
 import time
@@ -25,7 +26,7 @@ def device_identity(socket):
 
 def authorize(socket,camera_id,action='view'):
     if not check_origin(socket.headers.get('origin')): raise HTTPException(403,'Invalid origin')
-    token=socket.cookies.get(COOKIE)
+    token=session_token(socket)
     current=session_user(token)
     with db.connect() as conn: camera_access(conn,camera_id,current['id'],action)
     return token

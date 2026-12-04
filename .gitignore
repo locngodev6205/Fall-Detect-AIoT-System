@@ -9,9 +9,11 @@ venv/
 venv_*/
 ENV/
 arduino/
+stitch_annh_mobile_app_design/
 
 # Environment Variables
 .env
+.env copy
 
 # Logs
 *.log
@@ -75,3 +77,8 @@ test-results/
 /handoff/
 /backups/
 *.dump
+
+# Private report evidence
+/minh_chung_bao_cao/
+
+/output/Mobile_App_Evidence/

@@ -47,3 +47,14 @@ class EventImageUploadTests(unittest.TestCase):
         self.client._flush_outbox()
         uploads = [call.args[1] for call in self.client._request.call_args_list if 'evidence' in call.args[1]]
         self.assertEqual(uploads, ['/api/device/evidence?event_id=server-a'])
+
+    def test_original_evidence_survives_an_outage_longer_than_five_minutes(self):
+        from unittest.mock import patch
+        with patch('fall_detect.edge.client.device_client.time.monotonic', return_value=100):
+            self.client._send_event_image(self.jpeg, 'original-event', 'event.jpg')
+        self.client._request.return_value = self.response(id='image', status=201)
+        with patch('fall_detect.edge.client.device_client.time.monotonic', return_value=450):
+            self.client.flush_event_images()
+        self.client._request.assert_called_once()
+        self.assertEqual(self.client._request.call_args.args[1], '/api/device/evidence?event_id=original-event')
+        self.assertEqual(self.client._request.call_args.kwargs['data'], self.jpeg)

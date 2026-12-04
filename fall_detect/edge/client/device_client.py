@@ -453,7 +453,7 @@ class DeviceClient:
     def _send_event_image(self, jpeg: bytes, event_id: str, filename: str) -> None:
         if self._valid_event_jpeg(jpeg):
             with self._lock:
-                self._outbox_images.append((jpeg, event_id, filename, time.monotonic() + 300))
+                self._outbox_images.append((jpeg, event_id, filename, time.monotonic() + 1800))
 
     # ------------------------------------------------------------------
     # 3. Sự kiện An toàn & Upload Ảnh Bằng chứng / Snapshot
@@ -823,6 +823,7 @@ class DeviceClient:
         for image in images:
             jpeg, event_id, filename, expires = image
             if time.monotonic() >= expires:
+                logger.warning("[DeviceClient] Ảnh bằng chứng hết hạn sau 30 phút chưa gửi được (event=%s).", event_id)
                 continue
             if self.upload_evidence(jpeg, internal_event_id=event_id, filename=filename) is None:
                 with self._lock:

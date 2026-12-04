@@ -1,7 +1,8 @@
 import asyncio
 import time
 from datetime import datetime, timedelta, timezone
-from unittest import IsolatedAsyncioTestCase
+from unittest import IsolatedAsyncioTestCase, TestCase
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 from fastapi import HTTPException, WebSocketDisconnect
@@ -91,3 +92,39 @@ class VideoLeaseTests(IsolatedAsyncioTestCase):
             await pgmedia.device_frames(device)
         device.accept.assert_not_awaited()
         device.close.assert_awaited_once()
+
+
+class ViewerTransportTests(TestCase):
+    def test_native_and_browser_keep_session_expiry_and_camera_scope(self):
+        expires = datetime.now(timezone.utc) + timedelta(minutes=1)
+        for cookies, headers, expected in (
+            ({}, {'authorization': 'Session native-fixture'}, 'native-fixture'),
+            ({'annha_session': 'browser-fixture'}, {}, 'browser-fixture'),
+            ({'annha_session': 'browser-fixture'}, {'authorization': 'Session native-fixture'}, 'browser-fixture'),
+        ):
+            with (
+                self.subTest(transport=expected),
+                patch.object(pgmedia, 'session_user', return_value={'id': 'viewer', 'session_expires_at': expires}) as user,
+                patch.object(pgmedia, 'camera_access') as access,
+                patch.object(pgmedia, 'check_origin', return_value=True),
+            ):
+                socket = SimpleNamespace(cookies=cookies, headers=headers)
+                self.assertEqual(pgmedia.viewer_authorization(socket, 'camera'), (expected, expires))
+                user.assert_called_once_with(expected)
+                access.assert_called_once_with('camera', 'viewer', 'view')
+
+    def test_device_bearer_does_not_authenticate_as_viewer(self):
+        def require_session(token):
+            if not token:
+                raise HTTPException(401)
+            raise AssertionError('Device credential must not become a viewer session')
+        socket = SimpleNamespace(cookies={}, headers={'authorization': 'Bearer device-fixture'})
+        with (
+            patch.object(pgmedia, 'session_user', side_effect=require_session),
+            patch.object(pgmedia, 'camera_access') as access,
+            patch.object(pgmedia, 'check_origin', return_value=True),
+            self.assertRaises(HTTPException) as denied,
+        ):
+            pgmedia.viewer_authorization(socket, 'camera')
+        self.assertEqual(denied.exception.status_code, 401)
+        access.assert_not_called()

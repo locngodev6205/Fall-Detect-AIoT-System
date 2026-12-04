@@ -15,6 +15,18 @@ def exercise_edge_021_contract(self):
     home, _, camera, provision = self.home_camera(owner)
     device = self.device(provision)
     path = f"/api/cameras/{camera['id']}"
+    # Old Pi builds sent this UI setting among hardware capabilities. It must
+    # not prevent liveness/config sync or change the owner's smart modes.
+    legacy = device.post('/api/device/heartbeat', json={
+        'capabilities': {'camera': True, 'speaker': True, 'sensors': True, 'show_landmarks': False},
+    })
+    self.assertEqual(legacy.status_code, 200, legacy.text)
+    listed = owner.get(f"/api/homes/{home['id']}/cameras").json()
+    self.assertTrue(next(item for item in listed if item['id'] == camera['id'])['online'])
+    self.assertNotIn('show_landmarks', next(item for item in listed if item['id'] == camera['id'])['capabilities'])
+    self.assertTrue(owner.get(path + '/smart-modes').json()['smart_modes']['show_landmarks'])
+    for capabilities in ({'unrecognized': True}, {'show_landmarks': 'false'}):
+        self.assertEqual(device.post('/api/device/heartbeat', json={'capabilities': capabilities}).status_code, 422)
     initial = owner.get(path + '/smart-modes').json()
     self.assertEqual((initial['desired_version'], initial['applied_version']), (1, 0))
     saved = owner.put(path + '/smart-modes', json={

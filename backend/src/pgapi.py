@@ -80,6 +80,13 @@ def login(payload:m.Login,request:Request,response:Response):
     response.set_cookie(COOKIE,token,max_age=SESSION_SECONDS,httponly=True,secure=os.getenv('COOKIE_SECURE','false').lower()=='true',samesite='lax',path='/')
     return {'user':public_user(account),'csrf':csrf}
 
+@router.post('/auth/native/login')
+def native_login(payload:m.Login,request:Request,response:Response):
+    from .native_sessions import native_login_result
+    # Reuse password verification, verified-email requirement, throttling and session creation.
+    return native_login_result(login(payload,request,response),response,SESSION_SECONDS)
+
+
 @router.get('/auth/me')
 def me(current:Current): return {'user':public_user(current),'csrf':current['csrf']}
 
@@ -562,6 +569,34 @@ def event_updates(event_id:str,current:Current,page:int=1,page_size:int=10):
           ' FROM annha.event_updates WHERE event_id=%s AND home_id=%s',[event_id,home],'sequence DESC',page,page_size)
     return page_result(rows,total,page,page_size)
 
+@router.get('/events/{event_id}/timeline')
+def event_timeline(event_id:str,current:Current,page:int=1,page_size:int=10):
+    home=event_scope(event_id,current)
+    source=""" FROM (
+      SELECT 'update'::text AS kind,'update:'||sequence::text AS id,observed_at AS occurred_at,
+        sequence,observation,severity,NULL::uuid AS user_id,NULL::text AS action,NULL::text AS note
+      FROM annha.event_updates WHERE event_id=%s AND home_id=%s
+      UNION ALL
+      SELECT 'action'::text AS kind,'action:'||id::text AS id,created_at AS occurred_at,
+        NULL::bigint AS sequence,NULL::text AS observation,NULL::text AS severity,user_id,action,note
+      FROM annha.event_actions WHERE event_id=%s AND home_id=%s
+    ) AS history"""
+    with db.connect('app',home,current['id']) as conn:
+        rows,total=select_page(conn,'history.*',source,[event_id,home,event_id,home],
+          'occurred_at DESC,sequence DESC NULLS LAST,id DESC',page,page_size)
+    user_ids=list({str(row['user_id']) for row in rows if row['user_id']})
+    names={}
+    if user_ids:
+        with db.connect('auth') as conn:
+            names={str(row['id']):row['name'] for row in conn.execute(
+              'SELECT id,name FROM annha_private.users WHERE id=ANY(%s::uuid[])',(user_ids,))}
+    items=[]
+    for row in rows:
+        item=dict(row);user_id=item.pop('user_id')
+        item['user_name']=names.get(str(user_id),'Tài khoản đã ngừng sử dụng') if user_id else None
+        items.append(item)
+    return page_result(items,total,page,page_size)
+
 @router.post('/events/{event_id}/actions')
 async def event_action(event_id:str,payload:m.Action,current:Current):
     home=event_scope(event_id,current,'events');command=None
@@ -968,7 +1003,7 @@ def asset_scope(asset_id,current,action='view'):
 
 async def write_asset(request,home,camera,event=None,current=None):
     mime=request.headers.get('content-type','').split(';')[0]
-    extensions={'image/jpeg':'.jpg','image/png':'.png','video/mp4':'.mp4','video/webm':'.webm','audio/webm':'.webm','audio/mpeg':'.mp3','audio/wav':'.wav','audio/ogg':'.ogg'}
+    extensions={'image/jpeg':'.jpg','image/png':'.png','video/mp4':'.mp4','video/webm':'.webm','audio/webm':'.webm','audio/mpeg':'.mp3','audio/wav':'.wav','audio/ogg':'.ogg','audio/mp4':'.m4a'}
     if mime not in extensions: raise HTTPException(415,'Định dạng chưa hỗ trợ.')
     asset=db.uid()
     try:
@@ -990,7 +1025,7 @@ async def write_asset(request,home,camera,event=None,current=None):
                 output.write(chunk)
                 if len(prefix)<16: prefix=(prefix+chunk)[:16]
         valid={'image/jpeg':prefix.startswith(b'\xff\xd8\xff'),'image/png':prefix.startswith(b'\x89PNG\r\n\x1a\n'),
-            'video/mp4':prefix[4:8]==b'ftyp','video/webm':prefix.startswith(b'\x1aE\xdf\xa3'),'audio/webm':prefix.startswith(b'\x1aE\xdf\xa3'),
+            'video/mp4':prefix[4:8]==b'ftyp','audio/mp4':prefix[4:8]==b'ftyp','video/webm':prefix.startswith(b'\x1aE\xdf\xa3'),'audio/webm':prefix.startswith(b'\x1aE\xdf\xa3'),
             'audio/wav':prefix.startswith(b'RIFF') and prefix[8:12]==b'WAVE','audio/ogg':prefix.startswith(b'OggS'),'audio/mpeg':prefix.startswith(b'ID3') or prefix[:2] in (b'\xff\xfb',b'\xff\xf3',b'\xff\xf2')}
         if not valid.get(mime): raise HTTPException(415,'Nội dung không khớp định dạng.')
         kind='audio' if mime.startswith('audio/') else ('event_clip' if mime.startswith('video/') else ('event_image' if event else 'snapshot'))
@@ -1029,6 +1064,10 @@ async def write_asset(request,home,camera,event=None,current=None):
                     (asset,home,camera,event,kind,name,mime,size,path.name,db.now()+timedelta(days=retention) if event or kind=='snapshot' else None,db.uid(),current['id'] if current else None,digest))
         if cloud:
             staged_for_retry=True
+            # The durable worker uploads event evidence. Acknowledge staging now
+            # so a slow cloud provider cannot exceed the Pi's HTTP timeout.
+            if kind=='event_image':
+                return {'id':asset,'mime':mime,'size':size,'name':name,'status':'uploading'}
             await asyncio.to_thread(svc.process_job,str(job['id']))
             with db.connect('worker',home,camera=camera) as conn:
                 stored=conn.execute('SELECT status FROM annha.media_assets WHERE id=%s',(asset,)).fetchone()

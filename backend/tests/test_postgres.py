@@ -83,6 +83,10 @@ class PostgresTests(unittest.TestCase):
     def device(self,provision):
         client=TestClient(main.app);self.clients.append(client);client.headers['Authorization']='Bearer '+provision['device_token'];return client
 
+    def test_combined_event_timeline_newest_first(self):
+        from backend.tests.event_timeline_cases import exercise_event_timeline
+        exercise_event_timeline(self)
+
     def test_pi_self_enrollment(self):
         from backend.tests.device_pairing_cases import exercise_self_enrollment
         exercise_self_enrollment(self)
@@ -1042,6 +1046,31 @@ class PostgresTests(unittest.TestCase):
         self.assertEqual(device.get('/api/device/config').status_code,401)
         self.assertEqual(len(owner.get(f"/api/homes/{home['id']}/events").json()),1)
         self.assertEqual(owner.get(f'/api/events/{event_id}').status_code,200)
+
+    def test_native_and_browser_sessions_receive_same_camera_frame(self):
+        owner,_=self.account('native-camera-owner@example.com')
+        home,_,camera,provision=self.home_camera(owner)
+        native=TestClient(main.app);self.clients.append(native)
+        email=owner.get('/api/auth/me').json()['user']['email']
+        response=native.post('/api/auth/native/login',json={'email':email,'password':'correct password 123'})
+        self.assertEqual(response.status_code,200,response.text)
+        self.assertNotIn('set-cookie',response.headers)
+        session=response.json()
+        native.headers['Authorization']='Session '+session['session_token']
+        self.assertFalse(native.cookies)
+        self.assertEqual(native.get(f"/api/homes/{home['id']}/cameras").status_code,200)
+        self.assertEqual(native.post('/api/homes',json={'name':'Missing CSRF'}).status_code,403)
+        native.headers['X-CSRF-Token']=session['csrf']
+        with owner.websocket_connect(f"/ws/cameras/{camera['id']}") as web_viewer:
+            with native.websocket_connect(f"/ws/cameras/{camera['id']}") as app_viewer:
+                with self.client.websocket_connect('/ws/device/frames',headers={'Authorization':'Bearer '+provision['device_token']}) as sender:
+                    frame=b'\xff\xd8\xff'+b'merged-native-web-frame'
+                    sender.send_bytes(frame)
+                    self.assertEqual(web_viewer.receive_bytes(),frame)
+                    self.assertEqual(app_viewer.receive_bytes(),frame)
+        self.assertEqual(native.post('/api/auth/logout').status_code,200)
+        self.assertEqual(native.get('/api/auth/me').status_code,401)
+        self.assertEqual(owner.get('/api/auth/me').status_code,200)
 
     def test_media_requires_scope_and_relays_frames_and_audio(self):
         from starlette.websockets import WebSocketDisconnect
