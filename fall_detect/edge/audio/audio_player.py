@@ -430,7 +430,8 @@ class AudioPlayer:
                 volume = round(85 * self._output_volume / 100)
                 if not self.bt.apply_volume(volume, refresh=False):
                     return None
-                options = {"stream_volume": self._analog_volume(volume)} if getattr(self.bt, "uses_analog", False) else {}
+                # Raise wired voice independently from reminders and siren.
+                options = {"stream_volume": volume * 0.0045} if getattr(self.bt, "uses_analog", False) else {}
                 self._live_input = LiveInput(mime, target, backend, **options)
                 return self._live_input
         except (OSError, ValueError, subprocess.SubprocessError) as exc:

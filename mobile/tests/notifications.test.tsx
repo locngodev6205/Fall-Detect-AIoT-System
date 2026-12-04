@@ -5,6 +5,7 @@ import {
   AlertNotifications,
   notificationPermission,
   notificationTarget,
+  testDeviceNotification,
   ALERT_CHANNEL,
 } from "../src/services/notifications/device";
 jest.mock("expo-notifications", () => ({
@@ -72,7 +73,7 @@ test("posts branded event content once despite concurrent updates, and persists 
           homeId: "home-a",
           userId: "user-a",
         },
-        sound: "default",
+        sound: true,
       }),
       trigger: { channelId: ALERT_CHANNEL },
     }),
@@ -175,12 +176,33 @@ test("creates high importance channel before requesting Android permission", asy
     .mocked(Notifications.getPermissionsAsync)
     .mockResolvedValueOnce({ granted: false, canAskAgain: true } as never);
   expect(await notificationPermission(true)).toBe(true);
+  expect(Notifications.setNotificationChannelAsync).toHaveBeenCalledWith(
+    ALERT_CHANNEL,
+    expect.objectContaining({
+      importance: Notifications.AndroidImportance.HIGH,
+      enableVibrate: true,
+      vibrationPattern: [0, 250, 150, 250],
+    }),
+  );
+  expect(jest.mocked(Notifications.setNotificationChannelAsync).mock.calls[0]![1])
+    .not.toHaveProperty("sound");
   expect(
     jest.mocked(Notifications.setNotificationChannelAsync).mock
       .invocationCallOrder[0],
   ).toBeLessThan(
     jest.mocked(Notifications.requestPermissionsAsync).mock
       .invocationCallOrder[0]!,
+  );
+});
+
+test("schedules a local Android test notification with default sound", async () => {
+  expect(await testDeviceNotification("user-a")).toBe(true);
+  expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith(
+    expect.objectContaining({
+      identifier: "annha-notification-test",
+      content: expect.objectContaining({ sound: true }),
+      trigger: { channelId: ALERT_CHANNEL },
+    }),
   );
 });
 

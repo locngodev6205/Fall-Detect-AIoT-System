@@ -43,7 +43,7 @@ class AnnhaLiveAudioModule : Module() {
       format.setInteger(MediaFormat.KEY_BIT_RATE, 24000)
       encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
       encoder.start()
-      val input = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, 48000,
+      val input = AudioRecord(MediaRecorder.AudioSource.MIC, 48000,
         AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minimum * 2, 7680))
       source = input
       check(input.state == AudioRecord.STATE_INITIALIZED) { "Microphone initialization failed" }

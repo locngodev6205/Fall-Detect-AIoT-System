@@ -20,7 +20,7 @@ export async function notificationPermission(request = false) {
       name: "Cảnh báo an toàn AnNhà",
       description: "Té ngã, bất động, môi trường và thiết bị cần kiểm tra",
       importance: Notifications.AndroidImportance.HIGH,
-      sound: "default",
+      // Omitting sound uses Android’s default without looking up a bundled file.
       enableVibrate: true,
       vibrationPattern: [0, 250, 150, 250],
       lightColor: "#147d78",
@@ -144,7 +144,7 @@ export class AlertNotifications {
           body: [location, reason, "Chạm để xem và xác nhận tình trạng."]
             .filter(Boolean)
             .join("\n"),
-          sound: "default",
+          sound: Platform.OS === "android" ? true : "default",
           color: event.severity === "critical" ? "#ba1a1a" : "#147d78",
           priority: Notifications.AndroidNotificationPriority.HIGH,
           autoDismiss: true,
@@ -181,7 +181,7 @@ export async function testDeviceNotification(userId: string) {
     content: {
       title: "AnNhà · Kiểm tra thông báo",
       body: "Thông báo AnNhà đã được bật trên điện thoại này.",
-      sound: "default",
+      sound: Platform.OS === "android" ? true : "default",
       color: "#147d78",
       data: { type: "notification_test", userId },
     },

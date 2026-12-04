@@ -11,6 +11,7 @@ FORMATS = {"audio/webm": "webm", "audio/ogg": "ogg"}
 MAX_CHUNK = 32 * 1024
 MAX_SESSION_BYTES = 1024 * 1024
 SESSION_SECONDS = 60
+WIRED_LIVE_FILTER = "alimiter=limit=0.85:attack=5:release=50:level=0:latency=1"
 
 
 class LiveInput:
@@ -43,11 +44,14 @@ class LiveInput:
             codec, container = "pcm_s16le", "s16le"
         else:
             raise ValueError("Không có đầu ra Bluetooth phù hợp.")
+        # The wired stream has its own volume. Keep headroom before conversion
+        # to signed 16-bit PCM without automatic makeup gain.
+        audio_filter = WIRED_LIVE_FILTER if stream_volume is not None and backend == "wpctl" else "volume=-6dB"
         try:
             self.decoder = subprocess.Popen(
                 [decoder, "-nostdin", "-loglevel", "error", "-probesize", "4096",
                  "-analyzeduration", "1", "-f", FORMATS[mime], "-i", "pipe:0", "-vn",
-                 "-af", "volume=-6dB", "-c:a", codec, "-ar", "48000", "-ac", "1",
+                 "-af", audio_filter, "-c:a", codec, "-ar", "48000", "-ac", "1",
                  "-flush_packets", "1", "-f", container, "pipe:1"],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                 bufsize=0,

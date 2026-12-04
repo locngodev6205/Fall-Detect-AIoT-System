@@ -413,6 +413,25 @@ class StreamingTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNotNone(stream.decoder.poll())
         self.assertIsNotNone(stream.output.poll())
 
+    def test_wired_live_audio_uses_bounded_limiter_and_preserves_zero_volume(self):
+        real_popen = subprocess.Popen
+        commands = []
+
+        def start(command, **kwargs):
+            commands.append(command)
+            return real_popen(["sleep", "10"], **kwargs)
+
+        with patch.object(live_input.shutil, "which", side_effect=lambda name: name), \
+             patch.object(live_input.subprocess, "Popen", side_effect=start):
+            for volume in (0.0, None):
+                stream = live_input.LiveInput("audio/ogg", "fixture", "wpctl", stream_volume=volume)
+                stream.close()
+
+        self.assertEqual(commands[0][commands[0].index("-af") + 1], live_input.WIRED_LIVE_FILTER)
+        self.assertEqual(commands[1][commands[1].index("--volume") + 1], "0.0")
+        self.assertEqual(commands[2][commands[2].index("-af") + 1], "volume=-6dB")
+        self.assertNotIn("--volume", commands[3])
+
     @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("cat"), "Requires local FFmpeg and cat")
     async def test_ffmpeg_outputs_pcm_before_end_of_webm_and_ogg(self):
         for mime, format_name in live_input.FORMATS.items():
