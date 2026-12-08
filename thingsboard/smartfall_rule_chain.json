@@ -1,45 +1,13 @@
 {
   "ruleChain": {
-    "id": {
-      "entityType": "RULE_CHAIN",
-      "id": "0b5b4250-d29b-11f1-9716-fb9cda8edabf"
-    },
-    "createdTime": 1793169877749,
-    "tenantId": {
-      "entityType": "TENANT",
-      "id": "74c05500-c7f6-11f1-9b9a-73474c36c48d"
-    },
     "name": "SmartFall Rule Chain",
     "type": "CORE",
-    "firstRuleNodeId": {
-      "entityType": "RULE_NODE",
-      "id": "919a99d0-d29e-11f1-9716-fb9cda8edabf"
-    },
-    "root": false,
-    "debugMode": false,
-    "externalId": null,
-    "version": 4,
-    "configuration": null,
-    "additionalInfo": null
+    "debugMode": false
   },
   "metadata": {
-    "ruleChainId": {
-      "entityType": "RULE_CHAIN",
-      "id": "0b5b4250-d29b-11f1-9716-fb9cda8edabf"
-    },
-    "version": 4,
     "firstNodeIndex": 6,
     "nodes": [
       {
-        "id": {
-          "entityType": "RULE_NODE",
-          "id": "91998860-d29e-11f1-9716-fb9cda8edabf"
-        },
-        "createdTime": 1793171391462,
-        "ruleChainId": {
-          "entityType": "RULE_CHAIN",
-          "id": "0b5b4250-d29b-11f1-9716-fb9cda8edabf"
-        },
         "type": "org.thingsboard.rule.engine.telemetry.TbMsgTimeseriesNode",
         "name": "Save Timeseries",
         "debugSettings": null,
@@ -60,15 +28,6 @@
         }
       },
       {
-        "id": {
-          "entityType": "RULE_NODE",
-          "id": "9199af70-d29e-11f1-9716-fb9cda8edabf"
-        },
-        "createdTime": 1793171391463,
-        "ruleChainId": {
-          "entityType": "RULE_CHAIN",
-          "id": "0b5b4250-d29b-11f1-9716-fb9cda8edabf"
-        },
         "type": "org.thingsboard.rule.engine.telemetry.TbMsgAttributesNode",
         "name": "Save Client Attributes",
         "debugSettings": null,
@@ -91,15 +50,6 @@
         }
       },
       {
-        "id": {
-          "entityType": "RULE_NODE",
-          "id": "9199d680-d29e-11f1-9716-fb9cda8edabf"
-        },
-        "createdTime": 1793171391464,
-        "ruleChainId": {
-          "entityType": "RULE_CHAIN",
-          "id": "0b5b4250-d29b-11f1-9716-fb9cda8edabf"
-        },
         "type": "org.thingsboard.rule.engine.filter.TbMsgTypeSwitchNode",
         "name": "Message Type Switch",
         "debugSettings": null,
@@ -116,15 +66,6 @@
         }
       },
       {
-        "id": {
-          "entityType": "RULE_NODE",
-          "id": "9199fd90-d29e-11f1-9716-fb9cda8edabf"
-        },
-        "createdTime": 1793171391465,
-        "ruleChainId": {
-          "entityType": "RULE_CHAIN",
-          "id": "0b5b4250-d29b-11f1-9716-fb9cda8edabf"
-        },
         "type": "org.thingsboard.rule.engine.action.TbLogNode",
         "name": "Log RPC from Device",
         "debugSettings": null,
@@ -143,15 +84,6 @@
         }
       },
       {
-        "id": {
-          "entityType": "RULE_NODE",
-          "id": "919a24a0-d29e-11f1-9716-fb9cda8edabf"
-        },
-        "createdTime": 1793171391466,
-        "ruleChainId": {
-          "entityType": "RULE_CHAIN",
-          "id": "0b5b4250-d29b-11f1-9716-fb9cda8edabf"
-        },
         "type": "org.thingsboard.rule.engine.action.TbLogNode",
         "name": "Log Other",
         "debugSettings": null,
@@ -170,15 +102,6 @@
         }
       },
       {
-        "id": {
-          "entityType": "RULE_NODE",
-          "id": "919a4bb0-d29e-11f1-9716-fb9cda8edabf"
-        },
-        "createdTime": 1793171391467,
-        "ruleChainId": {
-          "entityType": "RULE_CHAIN",
-          "id": "0b5b4250-d29b-11f1-9716-fb9cda8edabf"
-        },
         "type": "org.thingsboard.rule.engine.rpc.TbSendRPCRequestNode",
         "name": "RPC Call Request",
         "debugSettings": null,
@@ -195,15 +118,6 @@
         }
       },
       {
-        "id": {
-          "entityType": "RULE_NODE",
-          "id": "919a99d0-d29e-11f1-9716-fb9cda8edabf"
-        },
-        "createdTime": 1793171391469,
-        "ruleChainId": {
-          "entityType": "RULE_CHAIN",
-          "id": "0b5b4250-d29b-11f1-9716-fb9cda8edabf"
-        },
         "type": "org.thingsboard.rule.engine.profile.TbDeviceProfileNode",
         "name": "Device Profile Node",
         "debugSettings": null,
@@ -218,80 +132,6 @@
         "additionalInfo": {
           "layoutX": 150,
           "layoutY": 220
-        }
-      },
-      {
-        "id": {
-          "entityType": "RULE_NODE",
-          "id": "919ae7f0-d29e-11f1-9716-fb9cda8edabf"
-        },
-        "createdTime": 1793171391471,
-        "ruleChainId": {
-          "entityType": "RULE_CHAIN",
-          "id": "0b5b4250-d29b-11f1-9716-fb9cda8edabf"
-        },
-        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
-        "name": "Check Fall or Immobility Alert",
-        "debugSettings": null,
-        "singletonMode": false,
-        "queueName": null,
-        "configurationVersion": 0,
-        "configuration": {
-          "scriptLang": "TBEL",
-          "jsScript": "return msg.event === 'FALL_DETECTED' || msg.event === 'PROLONGED_IMMOBILITY_DETECTED';",
-          "tbelScript": "return msg.event == 'FALL_DETECTED' || msg.event == 'PROLONGED_IMMOBILITY_DETECTED';"
-        },
-        "externalId": null,
-        "additionalInfo": {
-          "description": "Lọc các gói tin cảnh báo khẩn cấp (Té ngã hoặc Bất động kéo dài)",
-          "layoutX": 800,
-          "layoutY": 570
-        }
-      },
-      {
-        "id": {
-          "entityType": "RULE_NODE",
-          "id": "919b8430-d29e-11f1-9716-fb9cda8edabf"
-        },
-        "createdTime": 1793171391474,
-        "ruleChainId": {
-          "entityType": "RULE_CHAIN",
-          "id": "0b5b4250-d29b-11f1-9716-fb9cda8edabf"
-        },
-        "type": "org.thingsboard.rule.engine.rest.TbRestApiCallNode",
-        "name": "Forward Alert to SmartFall Backend",
-        "debugSettings": null,
-        "singletonMode": false,
-        "queueName": null,
-        "configurationVersion": 3,
-        "configuration": {
-          "restEndpointUrlPattern": "http://host.docker.internal:8000/api/tb-webhook",
-          "requestMethod": "POST",
-          "useSimpleClientHttpFactory": false,
-          "parseToPlainText": false,
-          "ignoreRequestBody": false,
-          "enableProxy": false,
-          "useSystemProxyProperties": false,
-          "proxyScheme": null,
-          "proxyHost": null,
-          "proxyPort": 0,
-          "proxyUser": null,
-          "proxyPassword": null,
-          "readTimeoutMs": 5000,
-          "maxParallelRequestsCount": 0,
-          "headers": {
-            "Content-Type": "application/json"
-          },
-          "credentials": {
-            "type": "anonymous"
-          },
-          "maxInMemoryBufferSizeInKb": 256
-        },
-        "externalId": null,
-        "additionalInfo": {
-          "description": "Đẩy cảnh báo sang FastAPI Backend để phát WebSocket thời gian thực",
-          "layoutX": 1120,
-          "layoutY": 570
         }
       }
     ],
@@ -322,21 +162,10 @@
         "type": "RPC Request to Device"
       },
       {
-        "fromIndex": 2,
-        "toIndex": 7,
-        "type": "Post telemetry"
-      },
-      {
         "fromIndex": 6,
         "toIndex": 2,
         "type": "Success"
-      },
-      {
-        "fromIndex": 7,
-        "toIndex": 8,
-        "type": "True"
       }
-    ],
-    "ruleChainConnections": null
+    ]
   }
 }

@@ -164,6 +164,7 @@ class PanTiltTracker:
         self.timezone_name = timezone_name
 
         self._lock = threading.Lock()
+        self._servo_commands = threading.Lock()
         self._smart_modes: dict[str, Any] = {
             "fall_detection": True,
             "servo_tracking": True,
@@ -222,11 +223,19 @@ class PanTiltTracker:
     def _ensure_detached(self) -> None:
         with self._lock:
             already = self._detached_by_policy
-            self._detached_by_policy = True
             self._ema_cx = None
             self._ema_cy = None
-        if not already or bool(self.bridge.get_servo_state().get("enabled", False)):
-            self.bridge.detach()
+        if not self._servo_commands.acquire(blocking=False):
+            return
+        try:
+            if time.monotonic() < self._manual_hold_until:
+                return
+            if not already or bool(self.bridge.get_servo_state().get("enabled", False)):
+                self.bridge.detach()
+            with self._lock:
+                self._detached_by_policy = True
+        finally:
+            self._servo_commands.release()
 
     def update_from_pose(
         self,
@@ -297,11 +306,17 @@ class PanTiltTracker:
             self._last_step_ts = mono
             self._detached_by_policy = False
 
+        if not self._servo_commands.acquire(blocking=False):
+            return {"moved": False, "reason": "ptz_busy", "servo": self.bridge.get_servo_state()}
         try:
+            if time.monotonic() < self._manual_hold_until:
+                return {"moved": False, "reason": "manual_hold", "servo": self.bridge.get_servo_state()}
             state = self.bridge.move_relative(d_pan, d_tilt)
         except Exception as exc:
             logger.warning("[PanTiltTracker] Lỗi di chuyển servo: %s", exc)
             state = self.bridge.get_servo_state()
+        finally:
+            self._servo_commands.release()
         return {
             "moved": True,
             "reason": "tracking",
@@ -328,7 +343,8 @@ class PanTiltTracker:
             self._detached_by_policy = False
 
         if kind == "ptz_center":
-            state = self.bridge.center()
+            with self._servo_commands:
+                state = self.bridge.center()
             return True, f"Đã đưa camera về chính giữa (Pan={state['pan']}°, Tilt={state['tilt']}°)."
 
         if kind == "ptz_move":
@@ -339,10 +355,29 @@ class PanTiltTracker:
                 degrees = max(1, min(45, int(payload.get("degrees") or 6)))
             except (TypeError, ValueError):
                 degrees = 6
-            state = self.bridge.move_camera(direction, degrees)
+            with self._servo_commands:
+                state = self.bridge.move_camera(direction, degrees)
             return (
                 True,
                 f"Đã xoay camera {direction} {degrees}° (Pan={state['pan']}°, Tilt={state['tilt']}°).",
             )
 
         return False, f"Loại lệnh PTZ không hỗ trợ: {kind!r}"
+
+    def execute_verified_ptz(self, command: dict[str, Any]) -> dict[str, Any]:
+        """Execute a validated manual command and report Arduino's acknowledgement."""
+        with self._servo_commands:
+            if not self.bridge.is_hardware_connected:
+                return {"ok": False, "detail": "Arduino chưa kết nối qua USB."}
+            with self._lock:
+                self._manual_hold_until = time.monotonic() + self.manual_override_hold_s
+                self._detached_by_policy = False
+            if command["kind"] == "ptz_center":
+                state = self.bridge.center(require_ack=True)
+            else:
+                payload = command["payload"]
+                state = self.bridge.move_camera(payload["direction"], payload["degrees"], require_ack=True)
+            if state.get("is_mock") is not False:
+                return {"ok": False, "detail": "Mất kết nối Arduino trong khi thực thi."}
+            return {"ok": True, "detail": "Arduino đã ACK.", "pan": state["target_pan"],
+                    "tilt": state["target_tilt"]}

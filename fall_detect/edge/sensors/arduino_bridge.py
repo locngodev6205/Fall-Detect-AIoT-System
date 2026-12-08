@@ -543,7 +543,7 @@ class ArduinoBridge:
         self._mock.set_angles(clamped_pan, clamped_tilt)
         return self.get_servo_state()
 
-    def move_relative(self, delta_pan: int, delta_tilt: int) -> dict[str, Any]:
+    def move_relative(self, delta_pan: int, delta_tilt: int, *, require_ack: bool = False) -> dict[str, Any]:
         """Dịch chuyển tương đối theo góc Servo thô, tự kẹp biên an toàn."""
         dp = int(round(delta_pan))
         dt = int(round(delta_tilt))
@@ -558,8 +558,13 @@ class ArduinoBridge:
             new_tilt = max(TILT_MIN, min(TILT_MAX, cur_tilt + dt))
             eff_dp = new_pan - cur_pan
             eff_dt = new_tilt - cur_tilt
+            if require_ack and not (eff_dp or eff_dt):
+                raise ValueError("Camera đã ở giới hạn góc.")
             if eff_dp != 0 or eff_dt != 0:
-                reply = self._send_command(f"MOVE {eff_dp} {eff_dt}", expected_prefix="OK ")
+                prefix = "OK MOVE " if require_ack else "OK "
+                reply = self._send_command(f"MOVE {eff_dp} {eff_dt}", expected_prefix=prefix)
+                if require_ack and reply is None:
+                    raise ValueError("Arduino không ACK lệnh MOVE.")
                 if reply is not None:
                     with self._state_lock:
                         self._servo_state.update(
@@ -571,18 +576,22 @@ class ArduinoBridge:
                         )
             return self.get_servo_state()
 
+        if require_ack:
+            raise ValueError("Arduino chưa kết nối qua USB.")
         self._mock.move_relative(dp, dt)
         return self.get_servo_state()
 
-    def move_camera(self, direction: str, degrees: int = 6) -> dict[str, Any]:
+    def move_camera(self, direction: str, degrees: int = 6, *, require_ack: bool = False) -> dict[str, Any]:
         """Xoay camera theo hướng nhìn thực tế: LEFT, RIGHT, UP, DOWN."""
         dp, dt = camera_delta(direction, int(degrees), self.pan_direction, self.tilt_direction)
-        return self.move_relative(dp, dt)
+        return self.move_relative(dp, dt, require_ack=True) if require_ack else self.move_relative(dp, dt)
 
-    def center(self) -> dict[str, Any]:
+    def center(self, *, require_ack: bool = False) -> dict[str, Any]:
         """Đưa camera về góc chính diện mặc định (90°, 90°)."""
         if self.is_hardware_connected:
-            self._send_command("CENTER", expected_prefix="OK ")
+            reply = self._send_command("CENTER", expected_prefix="OK CENTER" if require_ack else "OK ")
+            if require_ack and reply is None:
+                raise ValueError("Arduino không ACK lệnh CENTER.")
             with self._state_lock:
                 self._servo_state.update(
                     pan=PAN_CENTER,
@@ -593,6 +602,8 @@ class ArduinoBridge:
                 )
             return self.get_servo_state()
 
+        if require_ack:
+            raise ValueError("Arduino chưa kết nối qua USB.")
         self._mock.center()
         return self.get_servo_state()
 

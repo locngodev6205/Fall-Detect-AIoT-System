@@ -28,10 +28,7 @@ import uuid
 
 import requests
 
-try:
-    import paho.mqtt.client as mqtt
-except ImportError:  # pragma: no cover
-    mqtt = None  # type: ignore[assignment]
+from .thingsboard import ThingsBoardPublisher
 
 logger = logging.getLogger("annha.edge.client")
 
@@ -49,80 +46,6 @@ ALLOWED_OBSERVATIONS = {"unknown", "clear", "no_person", "occluded", "camera_err
 def iso_now_local() -> str:
     """Trả về chuỗi thời gian ISO-8601 chuẩn UTC (đồng nhất với `db.now()` của Backend)."""
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
-
-
-class ThingsBoardPublisher:
-    """Bắn song song dữ liệu cảm biến lên ThingsBoard qua MQTT khi `THINGSBOARD_ENABLED=true`."""
-
-    def __init__(
-        self,
-        enabled: bool = False,
-        host: str = "127.0.0.1",
-        port: int = 1883,
-        access_token: str = "",
-        topic: str = "v1/devices/me/telemetry",
-    ) -> None:
-        self.enabled = bool(enabled and access_token and mqtt is not None)
-        self.host = host
-        self.port = int(port)
-        self.access_token = access_token
-        self.topic = topic
-        self._client: Any = None
-        self._connected = False
-
-    def start(self) -> None:
-        if not self.enabled:
-            return
-        try:
-            try:
-                client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
-            except AttributeError:
-                client = mqtt.Client()
-            client.username_pw_set(self.access_token)
-
-            def _on_connect(_c: Any, _u: Any, _f: Any, rc: Any, *_a: Any) -> None:
-                code = rc if isinstance(rc, int) else getattr(rc, "value", 0)
-                self._connected = code == 0
-                if self._connected:
-                    logger.info("[ThingsBoard] Đã kết nối MQTT %s:%d", self.host, self.port)
-
-            def _on_disconnect(*_a: Any) -> None:
-                self._connected = False
-
-            client.on_connect = _on_connect
-            client.on_disconnect = _on_disconnect
-            client.connect_async(self.host, self.port, keepalive=60)
-            client.loop_start()
-            self._client = client
-        except Exception as exc:
-            logger.warning("[ThingsBoard] Không thể khởi tạo MQTT (%s).", exc)
-            self._client = None
-
-    def publish_readings(self, readings: dict[str, dict[str, Any]], observed_at: str) -> bool:
-        if not self.enabled or self._client is None:
-            return False
-        flat: dict[str, Any] = {"observed_at": observed_at}
-        for key, item in readings.items():
-            if isinstance(item, dict) and item.get("quality") == "valid" and item.get("value") is not None:
-                flat[key] = item["value"]
-        if len(flat) <= 1:
-            return False
-        try:
-            info = self._client.publish(self.topic, json.dumps(flat), qos=1)
-            return bool(info.rc == 0)
-        except Exception as exc:
-            logger.debug("[ThingsBoard] Gửi MQTT lỗi: %s", exc)
-            return False
-
-    def stop(self) -> None:
-        if self._client is not None:
-            try:
-                self._client.loop_stop()
-                self._client.disconnect()
-            except Exception:
-                pass
-            self._client = None
-            self._connected = False
 
 
 class ConfigDeferred(Exception):
@@ -420,9 +343,6 @@ class DeviceClient:
             "observed_at": obs_ts,
             "readings": readings,
         }
-
-        # Gửi song song lên ThingsBoard nếu bật cờ
-        self.tb.publish_readings(readings, obs_ts)
 
         try:
             resp = self._request("POST", "/api/device/telemetry", json_body=payload)

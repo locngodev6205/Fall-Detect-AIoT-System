@@ -1,20 +1,274 @@
 {
-  "title": "SmartFall AIoT Monitor",
-  "image": null,
-  "mobileHide": false,
-  "mobileOrder": null,
+  "title": "AnNhà — AIoT Monitor",
   "configuration": {
-    "description": "Dashboard giám sát phát hiện té ngã & bất động thời gian thực trên Raspberry Pi (SmartFall AIoT)",
+    "description": "Camera và môi trường AnNhà.",
     "widgets": {
-      "3c59e4be-03a5-44c8-ab5f-62b49183941d": {
-        "id": "3c59e4be-03a5-44c8-ab5f-62b49183941d",
+      "d1059dd3-8530-59fe-a7ae-71d7695d7a4a": {
+        "id": "d1059dd3-8530-59fe-a7ae-71d7695d7a4a",
+        "type": "latest",
+        "typeFullFqn": "tenant.annha_camera_monitor",
+        "row": 0,
+        "col": 0,
+        "sizeX": 16,
+        "sizeY": 6,
+        "config": {
+          "backgroundColor": "#fbfdfb",
+          "color": "#12362f",
+          "showTitle": false,
+          "enableFullscreen": false,
+          "dropShadow": false,
+          "padding": "0px",
+          "borderRadius": "10px",
+          "mobileHeight": 5,
+          "title": "Giám sát camera",
+          "settings": {},
+          "datasources": [
+            {
+              "type": "entity",
+              "entityAliasId": "3e904359-de03-4499-89ef-7b3dbb0e1932",
+              "dataKeys": [
+                {
+                  "name": "status",
+                  "label": "status",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "ai_state",
+                  "label": "ai_state",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "person_present",
+                  "label": "person_present",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "person_status",
+                  "label": "person_status",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "fall_prob",
+                  "label": "fall_prob",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "fall_score_valid",
+                  "label": "fall_score_valid",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "fall_threshold",
+                  "label": "fall_threshold",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "fps",
+                  "label": "fps",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "immobile_seconds",
+                  "label": "immobile_seconds",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "immobility_state",
+                  "label": "immobility_state",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "tracking_state",
+                  "label": "tracking_state",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "last_alert_event",
+                  "label": "last_alert_event",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "last_alert_time",
+                  "label": "last_alert_time",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "pan",
+                  "label": "pan",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "tilt",
+                  "label": "tilt",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "ptz_hardware",
+                  "label": "ptz_hardware",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "cpu_temp",
+                  "label": "cpu_temp",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "observed_at",
+                  "label": "observed_at",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "sensor_observed_at",
+                  "label": "sensor_observed_at",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "sensor_status",
+                  "label": "sensor_status",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "temperature_valid",
+                  "label": "temperature_valid",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "humidity_valid",
+                  "label": "humidity_valid",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "gas_valid",
+                  "label": "gas_valid",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "live_temperature",
+                  "label": "live_temperature",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "live_humidity",
+                  "label": "live_humidity",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                },
+                {
+                  "name": "live_gas",
+                  "label": "live_gas",
+                  "type": "timeseries",
+                  "color": "#16826c",
+                  "settings": {}
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cc754561-3dcc-5cb7-bb82-3607e367e2b9": {
+        "id": "cc754561-3dcc-5cb7-bb82-3607e367e2b9",
+        "type": "rpc",
+        "typeFullFqn": "tenant.annha_ptz_control",
+        "row": 0,
+        "col": 16,
+        "sizeX": 8,
+        "sizeY": 6,
+        "config": {
+          "backgroundColor": "#fbfdfb",
+          "color": "#12362f",
+          "showTitle": false,
+          "enableFullscreen": false,
+          "dropShadow": false,
+          "padding": "0px",
+          "borderRadius": "10px",
+          "mobileHeight": 4,
+          "title": "Điều khiển Pan/Tilt",
+          "targetDeviceAliases": [
+            "3e904359-de03-4499-89ef-7b3dbb0e1932"
+          ],
+          "settings": {},
+          "datasources": [],
+          "targetDevice": {
+            "type": "entity",
+            "entityAliasId": "3e904359-de03-4499-89ef-7b3dbb0e1932"
+          }
+        }
+      },
+      "378329cd-b5e1-5781-8cee-8499541e6184": {
+        "id": "378329cd-b5e1-5781-8cee-8499541e6184",
         "type": "timeseries",
         "typeFullFqn": "system.time_series_chart",
-        "sizeX": 16,
-        "sizeY": 7,
-        "row": 0,
-        "col": 8,
+        "row": 6,
+        "col": 0,
+        "sizeX": 24,
+        "sizeY": 9,
         "config": {
+          "backgroundColor": "#fbfdfb",
+          "color": "#12362f",
+          "showTitle": true,
+          "enableFullscreen": true,
+          "dropShadow": false,
+          "padding": "8px",
+          "borderRadius": "10px",
+          "mobileHeight": 6,
+          "title": "Xác suất té ngã và ngưỡng AI",
+          "titleStyle": {
+            "fontSize": "15px",
+            "fontWeight": 600
+          },
+          "displayTimewindow": false,
+          "useDashboardTimewindow": true,
+          "units": "%",
+          "decimals": 1,
           "datasources": [
             {
               "type": "entity",
@@ -22,65 +276,59 @@
               "dataKeys": [
                 {
                   "name": "fall_prob",
+                  "label": "P(Fall)",
                   "type": "timeseries",
-                  "label": "Xác suất P(Fall)",
-                  "color": "#ef4444",
+                  "color": "#087f6b",
                   "settings": {
                     "yAxisId": "default",
-                    "showInLegend": true,
                     "type": "line",
+                    "showInLegend": true,
                     "lineSettings": {
                       "showLine": true,
-                      "smooth": true,
-                      "lineWidth": 3
+                      "smooth": false,
+                      "lineWidth": 2,
+                      "showPoints": false
                     }
                   },
-                  "_hash": 0.23456
+                  "usePostProcessing": true,
+                  "postFuncBody": "return Number(value) * 100;"
+                },
+                {
+                  "name": "fall_threshold",
+                  "label": "Ngưỡng phát hiện",
+                  "type": "timeseries",
+                  "color": "#ac7419",
+                  "settings": {
+                    "yAxisId": "default",
+                    "type": "line",
+                    "showInLegend": true,
+                    "lineSettings": {
+                      "showLine": true,
+                      "smooth": false,
+                      "lineWidth": 2,
+                      "showPoints": false
+                    }
+                  },
+                  "usePostProcessing": true,
+                  "postFuncBody": "return Number(value) * 100;"
                 }
               ]
             }
           ],
-          "timewindow": {
-            "hideAggregation": false,
-            "hideAggInterval": false,
-            "hideTimezone": false,
-            "selectedTab": 0,
-            "realtime": {
-              "realtimeType": 0,
-              "timewindowMs": 60000,
-              "quickInterval": "CURRENT_DAY",
-              "interval": 1000
-            },
-            "aggregation": {
-              "type": "AVG",
-              "limit": 25000
-            },
-            "timezone": null
-          },
-          "showTitle": true,
-          "backgroundColor": "rgba(0, 0, 0, 0)",
-          "color": "rgba(0, 0, 0, 0.87)",
-          "padding": "0px",
           "settings": {
             "showLegend": true,
             "legendConfig": {
-              "direction": "column",
+              "direction": "row",
               "position": "top",
               "sortDataKeys": false,
               "showMin": false,
               "showMax": false,
-              "showAvg": true,
+              "showAvg": false,
               "showTotal": false,
-              "showLatest": false
+              "showLatest": true
             },
-            "thresholds": [
-              {
-                "thresholdValue": 0.85,
-                "thresholdColor": "#ef4444",
-                "thresholdName": "Ngưỡng Báo Động Té Ngã (0.85)"
-              }
-            ],
-            "dataZoom": true,
+            "thresholds": [],
+            "dataZoom": false,
             "stack": false,
             "yAxis": {
               "show": true,
@@ -228,7 +476,7 @@
                 "id": "default",
                 "order": 0,
                 "min": 0,
-                "max": 1
+                "max": 100
               }
             },
             "noAggregationBarWidthSettings": {
@@ -244,251 +492,728 @@
                 "absoluteWidth": 1000
               }
             },
-            "animation": {
-              "animation": true,
-              "animationThreshold": 2000,
-              "animationDuration": 500,
-              "animationEasing": "cubicOut",
-              "animationDelay": 0,
-              "animationDurationUpdate": 300,
-              "animationEasingUpdate": "cubicOut",
-              "animationDelayUpdate": 0
-            },
+            "animation": false,
             "padding": "12px"
           },
-          "title": "Xác Suất Té Ngã Thời Gian Thực - P(Fall)",
-          "dropShadow": true,
-          "enableFullscreen": true,
-          "titleStyle": null,
-          "mobileHeight": null,
-          "configMode": "basic",
-          "actions": {},
-          "showTitleIcon": false,
-          "titleIcon": "thermostat",
-          "iconColor": "#1F6BDD",
-          "useDashboardTimewindow": false,
-          "displayTimewindow": true,
-          "titleFont": {
-            "size": 16,
-            "sizeUnit": "px",
-            "family": "Roboto",
-            "weight": "500",
-            "style": "normal",
-            "lineHeight": "24px"
-          },
-          "titleColor": "rgba(0, 0, 0, 0.87)",
-          "titleTooltip": "",
-          "widgetStyle": {},
-          "widgetCss": "",
-          "pageSize": 1024,
-          "units": "",
-          "decimals": null,
-          "noDataDisplayMessage": "",
-          "timewindowStyle": {
-            "showIcon": false,
-            "iconSize": "24px",
-            "icon": null,
-            "iconPosition": "left",
-            "font": {
-              "size": 12,
-              "sizeUnit": "px",
-              "family": "Roboto",
-              "weight": "400",
-              "style": "normal",
-              "lineHeight": "16px"
+          "timewindow": {
+            "displayValue": "",
+            "selectedTab": 0,
+            "realtime": {
+              "realtimeType": 0,
+              "interval": 1000,
+              "timewindowMs": 180000,
+              "quickInterval": "CURRENT_DAY",
+              "hideInterval": false,
+              "hideLastInterval": false,
+              "hideQuickInterval": false
             },
-            "color": "rgba(0, 0, 0, 0.38)",
-            "displayTypePrefix": true
-          },
-          "margin": "0px",
-          "borderRadius": "0px",
-          "iconSize": "0px"
+            "aggregation": {
+              "type": "NONE",
+              "limit": 1000
+            }
+          }
         }
       },
-      "30dde395-e4fc-4cc8-bf9b-e5f549e3db81": {
-        "id": "30dde395-e4fc-4cc8-bf9b-e5f549e3db81",
-        "type": "latest",
-        "typeFullFqn": "system.cards.html_value_card",
-        "sizeX": 13,
-        "sizeY": 5,
-        "row": 7,
+      "1a057f5c-2b61-5071-b37b-bbcde8fc933b": {
+        "id": "1a057f5c-2b61-5071-b37b-bbcde8fc933b",
+        "type": "timeseries",
+        "typeFullFqn": "system.time_series_chart",
+        "row": 15,
         "col": 0,
+        "sizeX": 8,
+        "sizeY": 8,
         "config": {
+          "backgroundColor": "#fbfdfb",
+          "color": "#12362f",
+          "showTitle": true,
+          "enableFullscreen": true,
+          "dropShadow": false,
+          "padding": "8px",
+          "borderRadius": "10px",
+          "mobileHeight": 6,
+          "title": "Nhiệt độ",
+          "titleStyle": {
+            "fontSize": "15px",
+            "fontWeight": 600
+          },
+          "displayTimewindow": false,
+          "useDashboardTimewindow": true,
+          "units": "°C",
+          "decimals": 1,
           "datasources": [
             {
               "type": "entity",
               "entityAliasId": "3e904359-de03-4499-89ef-7b3dbb0e1932",
               "dataKeys": [
                 {
-                  "name": "status",
+                  "name": "live_temperature",
+                  "label": "Nhiệt độ",
                   "type": "timeseries",
-                  "label": "status",
-                  "color": "#10b981",
-                  "settings": {}
-                },
-                {
-                  "name": "person_status",
-                  "type": "timeseries",
-                  "label": "person_status",
-                  "color": "#10b981",
-                  "settings": {}
-                },
-                {
-                  "name": "ai_state",
-                  "type": "timeseries",
-                  "label": "ai_state",
-                  "color": "#38bdf8",
-                  "settings": {}
-                },
-                {
-                  "name": "fps",
-                  "type": "timeseries",
-                  "label": "fps",
-                  "color": "#f59e0b",
-                  "settings": {}
-                },
-                {
-                  "name": "fall_prob",
-                  "type": "timeseries",
-                  "label": "fall_prob",
-                  "color": "#ef4444",
-                  "settings": {}
-                },
-                {
-                  "name": "immobile_seconds",
-                  "type": "timeseries",
-                  "label": "immobile_seconds",
-                  "color": "#f97316",
-                  "settings": {}
-                },
-                {
-                  "name": "target_audience",
-                  "type": "timeseries",
-                  "label": "target_audience",
-                  "color": "#a855f7",
-                  "settings": {}
-                },
-                {
-                  "name": "last_alert_event",
-                  "type": "timeseries",
-                  "label": "last_alert_event",
-                  "color": "#ef4444",
-                  "settings": {}
-                },
-                {
-                  "name": "last_alert_time",
-                  "type": "timeseries",
-                  "label": "last_alert_time",
-                  "color": "#94a3b8",
-                  "settings": {}
-                },
-                {
-                  "name": "cpu_temp",
-                  "type": "timeseries",
-                  "label": "cpu_temp",
-                  "color": "#ef4444",
-                  "settings": {}
+                  "color": "#c36a2a",
+                  "settings": {
+                    "yAxisId": "default",
+                    "type": "line",
+                    "showInLegend": true,
+                    "lineSettings": {
+                      "showLine": true,
+                      "smooth": false,
+                      "lineWidth": 2,
+                      "showPoints": true
+                    }
+                  }
                 }
               ]
             }
           ],
-          "timewindow": {
-            "displayValue": "",
-            "selectedTab": 0,
-            "realtime": {
-              "realtimeType": 1,
-              "interval": 1000,
-              "timewindowMs": 60000,
-              "quickInterval": "CURRENT_DAY",
-              "hideInterval": false,
-              "hideLastInterval": false,
-              "hideQuickInterval": false
-            },
-            "history": {
-              "historyType": 0,
-              "interval": 1000,
-              "timewindowMs": 60000,
-              "fixedTimewindow": {
-                "startTimeMs": 1791950996911,
-                "endTimeMs": 1792037396911
-              },
-              "quickInterval": "CURRENT_DAY",
-              "hideInterval": false,
-              "hideLastInterval": false,
-              "hideFixedInterval": false,
-              "hideQuickInterval": false
-            },
-            "aggregation": {
-              "type": "AVG",
-              "limit": 25000
-            }
-          },
-          "showTitle": true,
-          "backgroundColor": "#fff",
-          "color": "rgba(0, 0, 0, 0.87)",
-          "padding": "0px",
           "settings": {
-            "cardHtml": "<div class=\"gate-status-card\">\n  <div class=\"header-row\">\n    <div class=\"device-info\">\n      <span class=\"device-name\">RASPI_ROOM_101</span>\n      <span class=\"device-model\">SmartFall Edge AIoT (MediaPipe + Transformer)</span>\n    </div>\n    <div class=\"badge status-badge\">● ${status:ONLINE}</div>\n  </div>\n  \n  <div class=\"telemetry-body\">\n    <div class=\"mode-container\">\n      <div class=\"mode-label\">TRẠNG THÁI AI HIỆN TẠI</div>\n      <div class=\"mode-value\">${ai_state:NO_PERSON}</div>\n    </div>\n    \n    <div class=\"telemetry-badges\">\n      <div class=\"badge-item\">\n        <span class=\"badge-label\">Trong hình:</span>\n        <span class=\"badge-val badge-AWAKE\">${person_status:KHÔNG CÓ NGƯỜI}</span>\n      </div>\n      <div class=\"badge-item\">\n        <span class=\"badge-label\">Đối tượng:</span>\n        <span class=\"badge-val badge-AWAKE\">${target_audience:elderly}</span>\n      </div>\n      <div class=\"badge-item\">\n        <span class=\"badge-label\">P(Fall):</span>\n        <span class=\"badge-val latch-READY\">${fall_prob:0.00}</span>\n      </div>\n    </div>\n  </div>\n\n  <div class=\"section-divider\"></div>\n\n  <div class=\"hw-section\">\n    <div class=\"section-title\">🚨 CHỈ SỐ AN TOÀN & CẢNH BÁO GẦN NHẤT</div>\n    <div class=\"hw-grid\">\n      <div class=\"hw-box\">\n        <span class=\"hw-name\">TG Bất Động</span>\n        <span class=\"hw-val\">${immobile_seconds:0}s</span>\n      </div>\n      <div class=\"hw-box\">\n        <span class=\"hw-name\">Sự Kiện Gần Nhất</span>\n        <span class=\"hw-val\">${last_alert_event:NONE}</span>\n      </div>\n      <div class=\"hw-box\">\n        <span class=\"hw-name\">Thời Điểm Báo</span>\n        <span class=\"hw-val\">${last_alert_time:--:--}</span>\n      </div>\n    </div>\n  </div>\n\n  <div class=\"footer-row\">\n    <div class=\"info-item\">Chuỗi: <span>30 frames (17 khớp)</span></div>\n    <div class=\"info-item\">Tốc độ: <span>${fps:0} FPS</span></div>\n    <div class=\"info-item\">Model: <span>Transformer TFLite</span></div>\n  </div>\n</div>",
-            "cardCss": ".gate-status-card {\n  width: 100%;\n  height: 100%;\n  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);\n  border: 1px solid #334155;\n  border-radius: 12px;\n  padding: 14px 18px;\n  display: flex;\n  flex-direction: column;\n  justify-content: space-between;\n  box-sizing: border-box;\n  font-family: \"Inter\", -apple-system, sans-serif;\n  color: #e2e8f0;\n}\n.header-row {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n}\n.device-info {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n.device-name {\n  color: #f8fafc;\n  font-size: 13px;\n  font-weight: 700;\n  letter-spacing: 0.05em;\n  text-transform: uppercase;\n}\n.device-model {\n  color: #64748b;\n  font-size: 10px;\n  font-weight: 500;\n}\n.status-badge {\n  background: rgba(16, 185, 129, 0.15);\n  color: #10b981;\n  border: 1px solid rgba(16, 185, 129, 0.4);\n  padding: 3px 10px;\n  border-radius: 20px;\n  font-size: 11px;\n  font-weight: 700;\n  letter-spacing: 0.05em;\n}\n.telemetry-body {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  margin: 4px 0;\n}\n.mode-label {\n  color: #64748b;\n  font-size: 10px;\n  font-weight: 600;\n  letter-spacing: 0.06em;\n  text-transform: uppercase;\n}\n.mode-value {\n  color: #38bdf8;\n  font-size: 24px;\n  font-weight: 800;\n  letter-spacing: -0.02em;\n  text-shadow: 0 0 16px rgba(56, 189, 248, 0.3);\n}\n.telemetry-badges {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  align-items: flex-end;\n}\n.badge-item {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 11px;\n}\n.badge-label {\n  color: #94a3b8;\n  font-weight: 600;\n}\n.badge-val {\n  padding: 2px 7px;\n  border-radius: 6px;\n  font-weight: 700;\n  font-size: 10px;\n}\n.badge-AWAKE {\n  background: rgba(16, 185, 129, 0.2);\n  color: #10b981;\n  border: 1px solid rgba(16, 185, 129, 0.4);\n}\n.badge-SLEEP {\n  background: rgba(100, 116, 139, 0.2);\n  color: #94a3b8;\n  border: 1px solid rgba(100, 116, 139, 0.3);\n}\n.latch-READY {\n  background: rgba(56, 189, 248, 0.2);\n  color: #38bdf8;\n  border: 1px solid rgba(56, 189, 248, 0.4);\n}\n.latch-LOCKED {\n  background: rgba(245, 158, 11, 0.2);\n  color: #f59e0b;\n  border: 1px solid rgba(245, 158, 11, 0.4);\n}\n.section-divider {\n  height: 1px;\n  background: #334155;\n  margin: 4px 0;\n}\n.section-title {\n  color: #94a3b8;\n  font-size: 10px;\n  font-weight: 700;\n  letter-spacing: 0.05em;\n  margin-bottom: 4px;\n  text-transform: uppercase;\n}\n.hw-grid {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 8px;\n}\n.hw-box {\n  background: rgba(15, 23, 42, 0.6);\n  border: 1px solid rgba(51, 65, 85, 0.8);\n  border-radius: 8px;\n  padding: 6px 8px;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n.hw-name {\n  color: #64748b;\n  font-size: 9px;\n  font-weight: 600;\n  text-transform: uppercase;\n}\n.hw-val {\n  color: #f1f5f9;\n  font-size: 13px;\n  font-weight: 700;\n}\n.val-temp {\n  color: #10b981;\n}\n.periph-grid {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n.periph-box {\n  background: rgba(15, 23, 42, 0.5);\n  border: 1px solid rgba(51, 65, 85, 0.6);\n  border-radius: 6px;\n  padding: 3px 8px;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 10px;\n}\n.periph-name {\n  color: #94a3b8;\n  font-weight: 600;\n}\n.periph-val {\n  color: #38bdf8;\n  font-weight: 700;\n}\n.badge-toggle {\n  color: #a7f3d0;\n}\n.footer-row {\n  display: flex;\n  justify-content: space-between;\n  border-top: 1px solid #334155;\n  padding-top: 6px;\n  margin-top: 2px;\n}\n.info-item {\n  color: #64748b;\n  font-size: 10px;\n}\n.info-item span {\n  color: #cbd5e1;\n  font-weight: 600;\n}"
+            "showLegend": false,
+            "legendConfig": {
+              "direction": "column",
+              "position": "top",
+              "sortDataKeys": false,
+              "showMin": false,
+              "showMax": false,
+              "showAvg": true,
+              "showTotal": false,
+              "showLatest": false
+            },
+            "thresholds": [],
+            "dataZoom": false,
+            "stack": false,
+            "yAxis": {
+              "show": true,
+              "label": "",
+              "labelFont": {
+                "family": "Roboto",
+                "size": 12,
+                "sizeUnit": "px",
+                "style": "normal",
+                "weight": "600",
+                "lineHeight": "1"
+              },
+              "labelColor": "rgba(0, 0, 0, 0.54)",
+              "position": "left",
+              "showTickLabels": true,
+              "tickLabelFont": {
+                "family": "Roboto",
+                "size": 12,
+                "sizeUnit": "px",
+                "style": "normal",
+                "weight": "400",
+                "lineHeight": "1"
+              },
+              "tickLabelColor": "rgba(0, 0, 0, 0.54)",
+              "showTicks": true,
+              "ticksColor": "rgba(0, 0, 0, 0.54)",
+              "showLine": true,
+              "lineColor": "rgba(0, 0, 0, 0.54)",
+              "showSplitLines": true,
+              "splitLinesColor": "rgba(0, 0, 0, 0.12)"
+            },
+            "xAxis": {
+              "show": true,
+              "label": "",
+              "labelFont": {
+                "family": "Roboto",
+                "size": 12,
+                "sizeUnit": "px",
+                "style": "normal",
+                "weight": "600",
+                "lineHeight": "1"
+              },
+              "labelColor": "rgba(0, 0, 0, 0.54)",
+              "position": "bottom",
+              "showTickLabels": true,
+              "tickLabelFont": {
+                "family": "Roboto",
+                "size": 10,
+                "sizeUnit": "px",
+                "style": "normal",
+                "weight": "400",
+                "lineHeight": "1"
+              },
+              "tickLabelColor": "rgba(0, 0, 0, 0.54)",
+              "ticksFormat": {},
+              "showTicks": true,
+              "ticksColor": "rgba(0, 0, 0, 0.54)",
+              "showLine": true,
+              "lineColor": "rgba(0, 0, 0, 0.54)",
+              "showSplitLines": true,
+              "splitLinesColor": "rgba(0, 0, 0, 0.12)"
+            },
+            "legendLabelFont": {
+              "family": "Roboto",
+              "size": 12,
+              "sizeUnit": "px",
+              "style": "normal",
+              "weight": "400",
+              "lineHeight": "16px"
+            },
+            "legendLabelColor": "rgba(0, 0, 0, 0.76)",
+            "showTooltip": true,
+            "tooltipTrigger": "axis",
+            "tooltipValueFont": {
+              "family": "Roboto",
+              "size": 12,
+              "sizeUnit": "px",
+              "style": "normal",
+              "weight": "500",
+              "lineHeight": "16px"
+            },
+            "tooltipValueColor": "rgba(0, 0, 0, 0.76)",
+            "tooltipShowDate": true,
+            "tooltipDateFormat": {
+              "format": null,
+              "lastUpdateAgo": false,
+              "custom": false,
+              "auto": true,
+              "autoDateFormatSettings": {}
+            },
+            "tooltipDateFont": {
+              "family": "Roboto",
+              "size": 11,
+              "sizeUnit": "px",
+              "style": "normal",
+              "weight": "400",
+              "lineHeight": "16px"
+            },
+            "tooltipDateColor": "rgba(0, 0, 0, 0.76)",
+            "tooltipDateInterval": true,
+            "tooltipBackgroundColor": "rgba(255, 255, 255, 0.76)",
+            "tooltipBackgroundBlur": 4,
+            "background": {
+              "type": "color",
+              "color": "#fff",
+              "overlay": {
+                "enabled": false,
+                "color": "rgba(255,255,255,0.72)",
+                "blur": 3
+              }
+            },
+            "yAxes": {
+              "default": {
+                "units": null,
+                "decimals": 1,
+                "show": true,
+                "label": "",
+                "labelFont": {
+                  "family": "Roboto",
+                  "size": 12,
+                  "sizeUnit": "px",
+                  "style": "normal",
+                  "weight": "600",
+                  "lineHeight": "1"
+                },
+                "labelColor": "rgba(0, 0, 0, 0.54)",
+                "position": "left",
+                "showTickLabels": true,
+                "tickLabelFont": {
+                  "family": "Roboto",
+                  "size": 12,
+                  "sizeUnit": "px",
+                  "style": "normal",
+                  "weight": "400",
+                  "lineHeight": "1"
+                },
+                "tickLabelColor": "rgba(0, 0, 0, 0.54)",
+                "ticksFormatter": null,
+                "showTicks": true,
+                "ticksColor": "rgba(0, 0, 0, 0.54)",
+                "showLine": true,
+                "lineColor": "rgba(0, 0, 0, 0.54)",
+                "showSplitLines": true,
+                "splitLinesColor": "rgba(0, 0, 0, 0.12)",
+                "id": "default",
+                "order": 0,
+                "min": null,
+                "max": null
+              }
+            },
+            "noAggregationBarWidthSettings": {
+              "strategy": "group",
+              "groupWidth": {
+                "relative": true,
+                "relativeWidth": 2,
+                "absoluteWidth": 1000
+              },
+              "barWidth": {
+                "relative": true,
+                "relativeWidth": 2,
+                "absoluteWidth": 1000
+              }
+            },
+            "animation": false,
+            "padding": "12px"
           },
-          "title": "Trạng Thái Giám Sát Phòng (RASPI_ROOM_101)",
-          "dropShadow": false,
-          "enableFullscreen": true,
-          "widgetStyle": {},
-          "titleStyle": {
-            "fontSize": "16px",
-            "fontWeight": 400
-          },
-          "useDashboardTimewindow": true,
-          "showLegend": false,
-          "actions": {}
+          "noDataDisplayMessage": "Chưa có số đo môi trường mới"
         }
       },
-      "35fa7634-b016-40c0-b681-a833ad7ad31b": {
-        "id": "35fa7634-b016-40c0-b681-a833ad7ad31b",
-        "type": "rpc",
-        "typeFullFqn": "system.control_widgets.switch_control",
-        "sizeX": 11,
-        "sizeY": 5,
-        "row": 7,
-        "col": 13,
+      "89482beb-1b86-5e6c-a3a1-51d472de52a4": {
+        "id": "89482beb-1b86-5e6c-a3a1-51d472de52a4",
+        "type": "timeseries",
+        "typeFullFqn": "system.time_series_chart",
+        "row": 15,
+        "col": 8,
+        "sizeX": 8,
+        "sizeY": 8,
         "config": {
-          "targetDeviceAliases": [
-            "3e904359-de03-4499-89ef-7b3dbb0e1932"
-          ],
+          "backgroundColor": "#fbfdfb",
+          "color": "#12362f",
           "showTitle": true,
-          "backgroundColor": "#e6e7e8",
-          "color": "rgba(0, 0, 0, 0.87)",
-          "padding": "0px",
-          "settings": {
-            "requestTimeout": 2000,
-            "initialValue": true,
-            "getValueMethod": "getImmobilityDetection",
-            "setValueMethod": "setImmobilityDetection",
-            "showOnOffLabels": true,
-            "title": "BẬT / TẮT Phát Hiện Nằm Bất Động Kéo Dài",
-            "retrieveValueMethod": "attribute",
-            "valueKey": "enable_immobility_detection",
-            "parseValueFunction": "return data === true || data === 'true';"
-          },
-          "title": "Điều Khiển Giám Sát Bất Động (2 Chiều RPC)",
-          "dropShadow": true,
-          "enableFullscreen": false,
-          "widgetStyle": {},
+          "enableFullscreen": true,
+          "dropShadow": false,
+          "padding": "8px",
+          "borderRadius": "10px",
+          "mobileHeight": 6,
+          "title": "Độ ẩm",
           "titleStyle": {
-            "fontSize": "16px",
-            "fontWeight": 400
+            "fontSize": "15px",
+            "fontWeight": 600
           },
+          "displayTimewindow": false,
           "useDashboardTimewindow": true,
-          "showLegend": false,
-          "actions": {},
-          "decimals": 2,
-          "targetDevice": {
-            "type": "entity",
-            "entityAliasId": "3e904359-de03-4499-89ef-7b3dbb0e1932"
+          "units": "% RH",
+          "decimals": 1,
+          "datasources": [
+            {
+              "type": "entity",
+              "entityAliasId": "3e904359-de03-4499-89ef-7b3dbb0e1932",
+              "dataKeys": [
+                {
+                  "name": "live_humidity",
+                  "label": "Độ ẩm",
+                  "type": "timeseries",
+                  "color": "#276eaa",
+                  "settings": {
+                    "yAxisId": "default",
+                    "type": "line",
+                    "showInLegend": true,
+                    "lineSettings": {
+                      "showLine": true,
+                      "smooth": false,
+                      "lineWidth": 2,
+                      "showPoints": true
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "settings": {
+            "showLegend": false,
+            "legendConfig": {
+              "direction": "column",
+              "position": "top",
+              "sortDataKeys": false,
+              "showMin": false,
+              "showMax": false,
+              "showAvg": true,
+              "showTotal": false,
+              "showLatest": false
+            },
+            "thresholds": [],
+            "dataZoom": false,
+            "stack": false,
+            "yAxis": {
+              "show": true,
+              "label": "",
+              "labelFont": {
+                "family": "Roboto",
+                "size": 12,
+                "sizeUnit": "px",
+                "style": "normal",
+                "weight": "600",
+                "lineHeight": "1"
+              },
+              "labelColor": "rgba(0, 0, 0, 0.54)",
+              "position": "left",
+              "showTickLabels": true,
+              "tickLabelFont": {
+                "family": "Roboto",
+                "size": 12,
+                "sizeUnit": "px",
+                "style": "normal",
+                "weight": "400",
+                "lineHeight": "1"
+              },
+              "tickLabelColor": "rgba(0, 0, 0, 0.54)",
+              "showTicks": true,
+              "ticksColor": "rgba(0, 0, 0, 0.54)",
+              "showLine": true,
+              "lineColor": "rgba(0, 0, 0, 0.54)",
+              "showSplitLines": true,
+              "splitLinesColor": "rgba(0, 0, 0, 0.12)"
+            },
+            "xAxis": {
+              "show": true,
+              "label": "",
+              "labelFont": {
+                "family": "Roboto",
+                "size": 12,
+                "sizeUnit": "px",
+                "style": "normal",
+                "weight": "600",
+                "lineHeight": "1"
+              },
+              "labelColor": "rgba(0, 0, 0, 0.54)",
+              "position": "bottom",
+              "showTickLabels": true,
+              "tickLabelFont": {
+                "family": "Roboto",
+                "size": 10,
+                "sizeUnit": "px",
+                "style": "normal",
+                "weight": "400",
+                "lineHeight": "1"
+              },
+              "tickLabelColor": "rgba(0, 0, 0, 0.54)",
+              "ticksFormat": {},
+              "showTicks": true,
+              "ticksColor": "rgba(0, 0, 0, 0.54)",
+              "showLine": true,
+              "lineColor": "rgba(0, 0, 0, 0.54)",
+              "showSplitLines": true,
+              "splitLinesColor": "rgba(0, 0, 0, 0.12)"
+            },
+            "legendLabelFont": {
+              "family": "Roboto",
+              "size": 12,
+              "sizeUnit": "px",
+              "style": "normal",
+              "weight": "400",
+              "lineHeight": "16px"
+            },
+            "legendLabelColor": "rgba(0, 0, 0, 0.76)",
+            "showTooltip": true,
+            "tooltipTrigger": "axis",
+            "tooltipValueFont": {
+              "family": "Roboto",
+              "size": 12,
+              "sizeUnit": "px",
+              "style": "normal",
+              "weight": "500",
+              "lineHeight": "16px"
+            },
+            "tooltipValueColor": "rgba(0, 0, 0, 0.76)",
+            "tooltipShowDate": true,
+            "tooltipDateFormat": {
+              "format": null,
+              "lastUpdateAgo": false,
+              "custom": false,
+              "auto": true,
+              "autoDateFormatSettings": {}
+            },
+            "tooltipDateFont": {
+              "family": "Roboto",
+              "size": 11,
+              "sizeUnit": "px",
+              "style": "normal",
+              "weight": "400",
+              "lineHeight": "16px"
+            },
+            "tooltipDateColor": "rgba(0, 0, 0, 0.76)",
+            "tooltipDateInterval": true,
+            "tooltipBackgroundColor": "rgba(255, 255, 255, 0.76)",
+            "tooltipBackgroundBlur": 4,
+            "background": {
+              "type": "color",
+              "color": "#fff",
+              "overlay": {
+                "enabled": false,
+                "color": "rgba(255,255,255,0.72)",
+                "blur": 3
+              }
+            },
+            "yAxes": {
+              "default": {
+                "units": null,
+                "decimals": 1,
+                "show": true,
+                "label": "",
+                "labelFont": {
+                  "family": "Roboto",
+                  "size": 12,
+                  "sizeUnit": "px",
+                  "style": "normal",
+                  "weight": "600",
+                  "lineHeight": "1"
+                },
+                "labelColor": "rgba(0, 0, 0, 0.54)",
+                "position": "left",
+                "showTickLabels": true,
+                "tickLabelFont": {
+                  "family": "Roboto",
+                  "size": 12,
+                  "sizeUnit": "px",
+                  "style": "normal",
+                  "weight": "400",
+                  "lineHeight": "1"
+                },
+                "tickLabelColor": "rgba(0, 0, 0, 0.54)",
+                "ticksFormatter": null,
+                "showTicks": true,
+                "ticksColor": "rgba(0, 0, 0, 0.54)",
+                "showLine": true,
+                "lineColor": "rgba(0, 0, 0, 0.54)",
+                "showSplitLines": true,
+                "splitLinesColor": "rgba(0, 0, 0, 0.12)",
+                "id": "default",
+                "order": 0,
+                "min": null,
+                "max": null
+              }
+            },
+            "noAggregationBarWidthSettings": {
+              "strategy": "group",
+              "groupWidth": {
+                "relative": true,
+                "relativeWidth": 2,
+                "absoluteWidth": 1000
+              },
+              "barWidth": {
+                "relative": true,
+                "relativeWidth": 2,
+                "absoluteWidth": 1000
+              }
+            },
+            "animation": false,
+            "padding": "12px"
           },
-          "targetDeviceId": "0b987260-d29b-11f1-9716-fb9cda8edabf",
-          "datasources": []
+          "noDataDisplayMessage": "Chưa có số đo môi trường mới"
+        }
+      },
+      "a8b770d9-b246-5074-9579-2eca46e0230a": {
+        "id": "a8b770d9-b246-5074-9579-2eca46e0230a",
+        "type": "timeseries",
+        "typeFullFqn": "system.time_series_chart",
+        "row": 15,
+        "col": 16,
+        "sizeX": 8,
+        "sizeY": 8,
+        "config": {
+          "backgroundColor": "#fbfdfb",
+          "color": "#12362f",
+          "showTitle": true,
+          "enableFullscreen": true,
+          "dropShadow": false,
+          "padding": "8px",
+          "borderRadius": "10px",
+          "mobileHeight": 6,
+          "title": "Tín hiệu gas",
+          "titleStyle": {
+            "fontSize": "15px",
+            "fontWeight": 600
+          },
+          "displayTimewindow": false,
+          "useDashboardTimewindow": true,
+          "units": "ADC",
+          "decimals": 0,
+          "datasources": [
+            {
+              "type": "entity",
+              "entityAliasId": "3e904359-de03-4499-89ef-7b3dbb0e1932",
+              "dataKeys": [
+                {
+                  "name": "live_gas",
+                  "label": "Tín hiệu gas",
+                  "type": "timeseries",
+                  "color": "#694ea1",
+                  "settings": {
+                    "yAxisId": "default",
+                    "type": "line",
+                    "showInLegend": true,
+                    "lineSettings": {
+                      "showLine": true,
+                      "smooth": false,
+                      "lineWidth": 2,
+                      "showPoints": true
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "settings": {
+            "showLegend": false,
+            "legendConfig": {
+              "direction": "column",
+              "position": "top",
+              "sortDataKeys": false,
+              "showMin": false,
+              "showMax": false,
+              "showAvg": true,
+              "showTotal": false,
+              "showLatest": false
+            },
+            "thresholds": [],
+            "dataZoom": false,
+            "stack": false,
+            "yAxis": {
+              "show": true,
+              "label": "",
+              "labelFont": {
+                "family": "Roboto",
+                "size": 12,
+                "sizeUnit": "px",
+                "style": "normal",
+                "weight": "600",
+                "lineHeight": "1"
+              },
+              "labelColor": "rgba(0, 0, 0, 0.54)",
+              "position": "left",
+              "showTickLabels": true,
+              "tickLabelFont": {
+                "family": "Roboto",
+                "size": 12,
+                "sizeUnit": "px",
+                "style": "normal",
+                "weight": "400",
+                "lineHeight": "1"
+              },
+              "tickLabelColor": "rgba(0, 0, 0, 0.54)",
+              "showTicks": true,
+              "ticksColor": "rgba(0, 0, 0, 0.54)",
+              "showLine": true,
+              "lineColor": "rgba(0, 0, 0, 0.54)",
+              "showSplitLines": true,
+              "splitLinesColor": "rgba(0, 0, 0, 0.12)"
+            },
+            "xAxis": {
+              "show": true,
+              "label": "",
+              "labelFont": {
+                "family": "Roboto",
+                "size": 12,
+                "sizeUnit": "px",
+                "style": "normal",
+                "weight": "600",
+                "lineHeight": "1"
+              },
+              "labelColor": "rgba(0, 0, 0, 0.54)",
+              "position": "bottom",
+              "showTickLabels": true,
+              "tickLabelFont": {
+                "family": "Roboto",
+                "size": 10,
+                "sizeUnit": "px",
+                "style": "normal",
+                "weight": "400",
+                "lineHeight": "1"
+              },
+              "tickLabelColor": "rgba(0, 0, 0, 0.54)",
+              "ticksFormat": {},
+              "showTicks": true,
+              "ticksColor": "rgba(0, 0, 0, 0.54)",
+              "showLine": true,
+              "lineColor": "rgba(0, 0, 0, 0.54)",
+              "showSplitLines": true,
+              "splitLinesColor": "rgba(0, 0, 0, 0.12)"
+            },
+            "legendLabelFont": {
+              "family": "Roboto",
+              "size": 12,
+              "sizeUnit": "px",
+              "style": "normal",
+              "weight": "400",
+              "lineHeight": "16px"
+            },
+            "legendLabelColor": "rgba(0, 0, 0, 0.76)",
+            "showTooltip": true,
+            "tooltipTrigger": "axis",
+            "tooltipValueFont": {
+              "family": "Roboto",
+              "size": 12,
+              "sizeUnit": "px",
+              "style": "normal",
+              "weight": "500",
+              "lineHeight": "16px"
+            },
+            "tooltipValueColor": "rgba(0, 0, 0, 0.76)",
+            "tooltipShowDate": true,
+            "tooltipDateFormat": {
+              "format": null,
+              "lastUpdateAgo": false,
+              "custom": false,
+              "auto": true,
+              "autoDateFormatSettings": {}
+            },
+            "tooltipDateFont": {
+              "family": "Roboto",
+              "size": 11,
+              "sizeUnit": "px",
+              "style": "normal",
+              "weight": "400",
+              "lineHeight": "16px"
+            },
+            "tooltipDateColor": "rgba(0, 0, 0, 0.76)",
+            "tooltipDateInterval": true,
+            "tooltipBackgroundColor": "rgba(255, 255, 255, 0.76)",
+            "tooltipBackgroundBlur": 4,
+            "background": {
+              "type": "color",
+              "color": "#fff",
+              "overlay": {
+                "enabled": false,
+                "color": "rgba(255,255,255,0.72)",
+                "blur": 3
+              }
+            },
+            "yAxes": {
+              "default": {
+                "units": null,
+                "decimals": 0,
+                "show": true,
+                "label": "",
+                "labelFont": {
+                  "family": "Roboto",
+                  "size": 12,
+                  "sizeUnit": "px",
+                  "style": "normal",
+                  "weight": "600",
+                  "lineHeight": "1"
+                },
+                "labelColor": "rgba(0, 0, 0, 0.54)",
+                "position": "left",
+                "showTickLabels": true,
+                "tickLabelFont": {
+                  "family": "Roboto",
+                  "size": 12,
+                  "sizeUnit": "px",
+                  "style": "normal",
+                  "weight": "400",
+                  "lineHeight": "1"
+                },
+                "tickLabelColor": "rgba(0, 0, 0, 0.54)",
+                "ticksFormatter": null,
+                "showTicks": true,
+                "ticksColor": "rgba(0, 0, 0, 0.54)",
+                "showLine": true,
+                "lineColor": "rgba(0, 0, 0, 0.54)",
+                "showSplitLines": true,
+                "splitLinesColor": "rgba(0, 0, 0, 0.12)",
+                "id": "default",
+                "order": 0,
+                "min": null,
+                "max": null
+              }
+            },
+            "noAggregationBarWidthSettings": {
+              "strategy": "group",
+              "groupWidth": {
+                "relative": true,
+                "relativeWidth": 2,
+                "absoluteWidth": 1000
+              },
+              "barWidth": {
+                "relative": true,
+                "relativeWidth": 2,
+                "absoluteWidth": 1000
+              }
+            },
+            "animation": false,
+            "padding": "12px"
+          },
+          "noDataDisplayMessage": "Chưa có số đo môi trường mới"
         }
       }
     },
@@ -497,51 +1222,62 @@
         "id": "3e904359-de03-4499-89ef-7b3dbb0e1932",
         "alias": "RASPI_ROOM_101",
         "filter": {
-          "type": "singleEntity",
-          "singleEntity": {
-            "entityType": "DEVICE",
-            "id": "0b987260-d29b-11f1-9716-fb9cda8edabf"
-          }
+          "type": "deviceName",
+          "deviceNameFilter": "RASPI_ROOM_101"
         }
       }
     },
     "states": {
       "default": {
-        "name": "SmartFall AIoT Monitor",
+        "name": "Tổng quan",
         "root": true,
         "layouts": {
           "main": {
             "widgets": {
-              "3c59e4be-03a5-44c8-ab5f-62b49183941d": {
-                "sizeX": 24,
-                "sizeY": 7,
+              "d1059dd3-8530-59fe-a7ae-71d7695d7a4a": {
+                "row": 0,
+                "col": 0,
+                "sizeX": 16,
+                "sizeY": 6
+              },
+              "cc754561-3dcc-5cb7-bb82-3607e367e2b9": {
+                "row": 0,
+                "col": 16,
+                "sizeX": 8,
+                "sizeY": 6
+              },
+              "378329cd-b5e1-5781-8cee-8499541e6184": {
                 "row": 6,
                 "col": 0,
-                "mobileOrder": 3
+                "sizeX": 24,
+                "sizeY": 9
               },
-              "30dde395-e4fc-4cc8-bf9b-e5f549e3db81": {
-                "sizeX": 14,
-                "sizeY": 6,
-                "row": 0,
+              "1a057f5c-2b61-5071-b37b-bbcde8fc933b": {
+                "row": 15,
                 "col": 0,
-                "mobileOrder": 1
+                "sizeX": 8,
+                "sizeY": 8
               },
-              "35fa7634-b016-40c0-b681-a833ad7ad31b": {
-                "sizeX": 10,
-                "sizeY": 6,
-                "row": 0,
-                "col": 14,
-                "mobileOrder": 2
+              "89482beb-1b86-5e6c-a3a1-51d472de52a4": {
+                "row": 15,
+                "col": 8,
+                "sizeX": 8,
+                "sizeY": 8
+              },
+              "a8b770d9-b246-5074-9579-2eca46e0230a": {
+                "row": 15,
+                "col": 16,
+                "sizeX": 8,
+                "sizeY": 8
               }
             },
             "gridSettings": {
-              "backgroundColor": "#0f172a",
-              "color": "rgba(255, 255, 255, 0.87)",
+              "backgroundColor": "#e8f0eb",
+              "color": "#173f33",
               "columns": 24,
               "autoFillHeight": true,
-              "backgroundSizeMode": "100%",
               "mobileAutoFillHeight": false,
-              "mobileRowHeight": 70,
+              "mobileRowHeight": 45,
               "margin": 10,
               "outerMargin": true,
               "layoutType": "default"
@@ -556,7 +1292,7 @@
       "realtime": {
         "realtimeType": 0,
         "interval": 1000,
-        "timewindowMs": 3600000,
+        "timewindowMs": 180000,
         "quickInterval": "CURRENT_DAY",
         "hideInterval": false,
         "hideLastInterval": false,
@@ -564,41 +1300,12 @@
       },
       "aggregation": {
         "type": "NONE",
-        "limit": 500
+        "limit": 1000
       }
     },
     "settings": {
-      "stateControllerId": "entity",
-      "showTitle": true,
-      "showDashboardsSelect": true,
-      "showEntitiesSelect": false,
-      "showDashboardTimewindow": true,
-      "showDashboardExport": true,
-      "toolbarAlwaysOpen": true
+      "dashboardCss": ".tb-dashboard-content.autofill-height { overflow-y: auto; }\ngridster.fit { height: 930px; flex-shrink: 0; }"
     },
     "filters": {}
-  },
-  "name": "SmartFall AIoT Monitor",
-  "resources": null,
-  "id": {
-    "entityType": "DASHBOARD",
-    "id": "0bdd6aa0-d29b-11f1-9716-fb9cda8edabf"
-  },
-  "createdTime": 1793169878601,
-  "tenantId": {
-    "entityType": "TENANT",
-    "id": "74c05500-c7f6-11f1-9b9a-73474c36c48d"
-  },
-  "assignedCustomers": [
-    {
-      "customerId": {
-        "entityType": "CUSTOMER",
-        "id": "0c8d5690-c80f-11f1-8ff0-51a080711a36"
-      },
-      "title": "Public",
-      "public": true
-    }
-  ],
-  "version": 3,
-  "externalId": null
+  }
 }

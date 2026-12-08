@@ -65,7 +65,7 @@ from edge.audio.audio_player import AudioPlayer  # noqa: E402
 from edge.audio.bluetooth_manager import BluetoothSpeakerManager  # noqa: E402
 from edge.audio.worker import AudioWorker
 from edge.audio.scheduler import ReminderScheduler  # noqa: E402
-from edge.client.device_client import ConfigDeferred, DeviceClient  # noqa: E402
+from edge.client.device_client import ConfigDeferred, DeviceClient, iso_now_local  # noqa: E402
 from edge.client.live_streamer import LiveStreamer  # noqa: E402
 from edge.immobility_events import ImmobilityEvents
 from modules.immobility import ImmobilityDetector, Reading, State, image_points, torso_diagnostics
@@ -309,6 +309,15 @@ class AnNhaEdgeRuntime:
 
         self.client.on_config_updated(self._on_config_updated)
         self.client.set_command_handler(self._on_web_command)
+        self.client.tb.ptz_handler = self._on_thingsboard_ptz
+        self._tb_next_vision = 0.0
+
+    def _on_thingsboard_ptz(self, command: dict[str, Any]) -> dict[str, Any]:
+        with self.update_lock:
+            if self._stop_event.is_set() or time.monotonic() < self.maintenance_until:
+                return {"ok": False, "detail": "Thiết bị đang dừng hoặc bảo trì."}
+            return self.tracker.execute_verified_ptz(command)
+
 
     def _on_config_updated(self, cfg: dict[str, Any]) -> None:
         modes = cfg.get("smart_modes")
@@ -430,6 +439,7 @@ class AnNhaEdgeRuntime:
                     last_ev = getattr(self, "_last_gas_event_ts", -1e9)
                     if now_m - last_ev >= 60.0:
                         self._last_gas_event_ts = now_m
+                        self.client.tb.record_alert("ENVIRONMENT", iso_now_local())
                         self.client.send_event(
                             kind="environment",
                             severity="critical",
@@ -447,6 +457,7 @@ class AnNhaEdgeRuntime:
         if not self.tracker.is_fall_detection_enabled():
             return
         self.unreported_alert = True
+        self.client.tb.record_alert("FALL", iso_now_local())
         # 1. Còi báo động tại chỗ NGAY LẬP TỨC (0 độ trễ mạng)
         self.audio.trigger_emergency_siren("fall", "Cảnh báo! Phát hiện người thân có dấu hiệu té ngã!")
 
@@ -488,6 +499,8 @@ class AnNhaEdgeRuntime:
                 if self.device_token and now >= next_tel:
                     readings = self.bridge.get_telemetry_readings()
                     captured, jpeg = self._last_evidence_frame
+                    self.client.tb.publish_readings(readings, iso_now_local(),
+                                                    hardware=self.bridge.is_hardware_connected)
                     self.client.send_telemetry(readings, jpeg_evidence=jpeg if now - captured <= 2.0 else None)
                     next_tel = now + self.telemetry_interval_s
 
@@ -621,6 +634,8 @@ class AnNhaEdgeRuntime:
                         reading.duration_s, reading.motion_score, self.immobility.motion_threshold)
         if self.immobility_reading.transition:
             jpeg = None
+            if reading.transition is State.INACTIVE:
+                self.client.tb.record_alert("IMMOBILITY", iso_now_local())
             if reading.transition is State.INACTIVE and frame is not None and not self.force_mock_hardware:
                 try:
                     encoded, buffer = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 75])
@@ -638,6 +653,7 @@ class AnNhaEdgeRuntime:
         self.model_inference_ok = False
         self._last_evidence_frame = (0.0, None)
         self.streamer.clear_frame()
+        self.client.tb.publish_vision(iso_now_local(), online=False)
 
     def _vision_loop(self) -> None:
         """Discover a live camera, and reopen it when USB is unplugged/reconnected."""
@@ -898,6 +914,18 @@ class AnNhaEdgeRuntime:
                         )
                         last_fall_log = now_m
                     was_above_threshold = above_threshold
+                    if self.client.tb.enabled and now_m >= self._tb_next_vision:
+                        self._tb_next_vision = now_m + 1.0
+                        reading = self.immobility_reading
+                        self.client.tb.publish_vision(
+                            iso_now_local(), online=True, present=present, score=fall_prob,
+                            is_fall=above_threshold, fall_threshold=fall_threshold, fps=current_fps,
+                            immobile_seconds=reading.duration_s, immobility_state=reading.state.value,
+                            tracking_state=self.tracker.tracking_status(),
+                            pan=None if servo_st.get("is_mock") else pan_val,
+                            tilt=None if servo_st.get("is_mock") else tilt_val,
+                            ptz_hardware=not servo_st.get("is_mock", True),
+                        )
 
                     # 1. Vẽ khung xương MediaPipe lên khung hình khi phát hiện người
                     if self.show_landmarks and present and pose_res.pose_landmarks and mp_drawing and mp_styles:

@@ -1,79 +1,27 @@
-# Hướng Dẫn Kết Nối Raspberry Pi Với ThingsBoard (Fall-Detect-AIoT-System)
+# ThingsBoard cho AnNhà
 
-## 1. Sơ Đồ Kiến Trúc Tích Hợp
+Dashboard **AnNhà — AIoT Monitor** của thiết bị `RASPI_ROOM_101` hiển thị kết quả AI từ camera Pi, số đo môi trường trực tiếp và biểu đồ môi trường theo thời gian thực. Dashboard báo dữ liệu camera cũ sau 8 giây vắng telemetry. `P(Fall)` là N/A khi camera chưa có inference hợp lệ. Số đo gas trên dashboard dùng ADC.
 
-```text
-Raspberry Pi (detect.py + modules/notifier.py)
-  │  MQTT, cổng 1883, xác thực bằng Access Token (smartfall_pi4_token_101)
-  │  - Telemetry: v1/devices/me/telemetry (fps, fall_prob, immobile_seconds, ai_state, cpu_temp, event)
-  │  - Attributes: v1/devices/me/attributes
-  │  - 2-Way RPC:  v1/devices/me/rpc/request/+
-  ▼
-ThingsBoard (Docker container: smartface_thingsboard - cổng Web 8080, MQTT 1883)
-  │  Device Profile: SmartFall_Profile ──► SmartFall Rule Chain (Độc lập với SmartFace)
-  │  Rule Node: Check Fall or Immobility Alert ──► REST API Call Webhook
-  ▼
-FastAPI Backend :8000 (/api/tb-webhook)  ──►  Web Dashboard (WebSocket /ws/alerts)
-```
+## Thiết lập
 
-> **Lưu ý quan trọng:** Hệ thống tái sử dụng trực tiếp container `smartface_thingsboard` đang chạy ở cổng `8080` (Web UI) và `1883` (MQTT). Nhờ cơ chế **Device Profile (`SmartFall_Profile`)** gắn riêng vào **`SmartFall Rule Chain`**, dữ liệu và luồng xử lý của thiết bị nhận diện té ngã hoàn toàn tách biệt, không ảnh hưởng tới thiết bị điểm danh `PI4_FRONT_GATE` của dự án SmartFace.
+1. Chạy ThingsBoard và chọn tài khoản quản trị của tenant. Cấu hình `TB_URL`, `TB_USERNAME`, `TB_PASSWORD` trong môi trường terminal.
+2. Từ gốc repository, chạy `python thingsboard/setup_thingsboard.py`. Script tạo tài nguyên còn thiếu và thay dashboard SmartFall cũ bằng dashboard AnNhà. Nếu dashboard AnNhà đã tồn tại, chạy với `--update-dashboard` để chủ động cập nhật widget. Script bảo toàn thiết bị, token, thuộc tính chia sẻ và rule chain đang dùng.
+3. Lấy access token của thiết bị trong trang Credentials, đặt `THINGSBOARD_ENABLED=true`, `TB_HOST`, `TB_PORT` và `TB_TOKEN` trong file env mà Edge sử dụng. `TB_HOST` phải là địa chỉ broker Pi truy cập được. Script có thể nhận `TB_TOKEN` khi tạo thiết bị mới. Lưu token riêng.
+4. Khởi động Edge rồi mở dashboard. Edge gửi trạng thái camera khoảng 1 Hz. Khi camera không thấy người hoặc chưa đủ mẫu, Edge gửi `fall_score_valid=false` và bỏ qua `fall_prob`. Edge chỉ công bố số đo môi trường `live_*` hợp lệ khi có Arduino thật. Biểu đồ dùng các điểm xác suất có sẵn trong khoảng chọn.
+5. Dùng dãy nút Pan/Tilt để gửi lệnh hai chiều. Chỉ khi Arduino trả ACK thì widget mới hiển thị góc mục tiêu và thành công.
 
----
+## RPC và biểu đồ môi trường
 
-## 2. Thông Tin Đã Được Cấu Hình Sẵn Trên ThingsBoard
+- RPC `annha_ptz` nhận `{"direction":"LEFT","degrees":5}` với `LEFT`, `RIGHT`, `UP`, `DOWN` và bước 5, 10 hoặc 15 độ, hoặc `{"direction":"CENTER"}`. Edge dùng chính ArduinoBridge của Web PTZ. Pan giới hạn 30–150°, Tilt 45–135°. ID MQTT được giữ ngắn hạn để tránh thực thi lại. Lệnh lỗi hoặc thiếu ACK trả `ok=false`.
+- Ba biểu đồ môi trường đọc `live_temperature`, `live_humidity`, `live_gas` theo cửa sổ thời gian của dashboard. Edge chỉ gửi số đo hợp lệ từ Arduino thật. Các khóa `history_*` từng nhập để chụp ảnh không được dùng cho biểu đồ trực tiếp.
+- MQTT có thể xem bằng `journalctl -u annha-edge.service -f | grep -E 'ThingsBoard|FallDetection'`. API truy vấn telemetry dùng `/api/plugins/telemetry/DEVICE/<id>/values/timeseries`. Widget không điều khiển chức năng bất động.
 
-Script [`setup_thingsboard.py`](file:///mnt/windows/Users/62205/Documents/locngo/school/7th-semester/Công%20nghệ%20IOT/Fall-Detect-AIoT-System/thingsboard/setup_thingsboard.py) đã tự động khởi tạo đầy đủ trên ThingsBoard (`http://127.0.0.1:8080`, tài khoản `tenant@thingsboard.org` / `tenant`):
+## Hồi quy
 
-| Thành phần | Giá trị / Tên trên ThingsBoard | Mô tả |
-| :--- | :--- | :--- |
-| **Device Name** | `RASPI_ROOM_101` | Thiết bị biên Raspberry Pi phòng giám sát 101 |
-| **Access Token** | `smartfall_pi4_token_101` | Token xác thực MQTT cho Pi |
-| **Device Profile** | `SmartFall_Profile` | Định tuyến riêng toàn bộ bản tin sang `SmartFall Rule Chain` |
-| **Rule Chain** | `SmartFall Rule Chain` | Lưu Telemetry, Attributes, xử lý RPC và gọi Webhook tới Backend `:8000` |
-| **Dashboard** | `SmartFall AIoT Monitor` | Giao diện theo dõi FPS, biểu đồ $P(\text{Fall})$, thời gian bất động và công tắc RPC |
-
-Các file cấu hình đã xuất sẵn trong thư mục này:
-- [`smartfall_rule_chain.json`](file:///mnt/windows/Users/62205/Documents/locngo/school/7th-semester/Công%20nghệ%20IOT/Fall-Detect-AIoT-System/thingsboard/smartfall_rule_chain.json)
-- [`smartfall_dashboard.json`](file:///mnt/windows/Users/62205/Documents/locngo/school/7th-semester/Công%20nghệ%20IOT/Fall-Detect-AIoT-System/thingsboard/smartfall_dashboard.json)
-
-Nếu cần chạy lại tự động cấu hình bất kỳ lúc nào:
 ```bash
-python3 thingsboard/setup_thingsboard.py
+PYTHONPATH="$PWD/fall_detect:$PWD" python -m unittest \
+  fall_detect.tests.test_thingsboard \
+  fall_detect.tests.test_group1_sensors \
+  fall_detect.tests.test_group3_tracking_ptz \
+  fall_detect.tests.test_camera_discovery
 ```
-
----
-
-## 3. Cấu Hình Trên Raspberry Pi (`fall_detect/.env`)
-
-Trên Raspberry Pi (cùng mạng Wi-Fi / LAN với máy chạy Docker ThingsBoard), chỉnh file `fall_detect/.env`:
-
-```env
-DEVICE_ID=RASPI_ROOM_101
-TARGET_AUDIENCE=elderly
-
-FALL_CONFIDENCE_THRESHOLD=0.85
-FALL_EVENT_COOLDOWN=10
-ENABLE_IMMOBILITY_DETECTION=true
-IMMOBILITY_TIMEOUT_SECONDS=120
-
-# Địa chỉ IP LAN của máy Server đang chạy Docker ThingsBoard
-ENABLE_MQTT=true
-TB_HOST=192.168.1.14
-TB_PORT=1883
-TB_TOKEN=smartfall_pi4_token_101
-TELEMETRY_INTERVAL=2.0
-```
-
-Sau đó chạy trên Pi:
-```bash
-python detect.py --source file --file sample_videos/fall_example_2.mp4 --no-display
-# Hoặc chạy với camera thực tế:
-python detect.py --source webcam --no-display
-```
-
-Khi kết nối thành công, Pi sẽ in ra:
-```text
-[MQTT] Đã kết nối thành công tới ThingsBoard Broker (192.168.1.14:1883)
-[ThingsBoard] Đã đồng bộ cấu hình từ xa: {'target_audience': 'elderly', 'fall_confidence_threshold': 0.85, ...}
-```
-Và dữ liệu sẽ nhảy trực tiếp theo thời gian thực trên Dashboard **`SmartFall AIoT Monitor`** tại `http://127.0.0.1:8080`.
