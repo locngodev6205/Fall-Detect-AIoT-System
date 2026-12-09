@@ -195,7 +195,7 @@ export function NotificationSettings({onRecipients}) {
       </details>
     </section>
     <form className="panel notification-policy" onSubmit={savePolicy}>
-      <div><h3>Nhắc lại cảnh báo chưa được xử lý</h3><p>Nhắc lại mỗi khoảng thời gian đã chọn, tối đa theo số lần cài đặt. Dừng khi có người tiếp nhận hoặc sự kiện được đóng.</p></div>
+      <div><h3>Nhắc lại cảnh báo chưa đọc</h3><p>Nhắc lại mỗi khoảng thời gian đã chọn, tối đa theo số lần cài đặt. Dừng đối với từng người nhận khi họ đánh dấu sự kiện đã đọc.</p></div>
       <div className="notification-policy-fields">
         <Field label="Khoảng cách giữa các lần nhắc (phút)" type="number" min="5" max="1440" value={draft.reminder_interval_minutes}
           onChange={event => setDraft({ ...draft, reminder_interval_minutes: event.target.value })}/>
@@ -203,7 +203,7 @@ export function NotificationSettings({onRecipients}) {
           onChange={event => setDraft({ ...draft, max_reminders: event.target.value })}/>
         <Button type="submit" disabled={busy === 'policy'}>Lưu lịch nhắc</Button>
       </div>
-      <small>Sự kiện môi trường đã được tiếp nhận sẽ không nhắc lại trong cùng đợt bất thường.</small>
+      <small>Sự kiện môi trường đã đọc sẽ không nhắc lại cho bạn trong cùng đợt bất thường.</small>
     </form>
 
       {!draft.recipients.length ? <section className="panel spaced"><Empty title="Chưa có người nhận phù hợp" text="Chủ nhà và người chăm sóc cần có quyền xem ít nhất một camera trong nhà."/></section> : <>

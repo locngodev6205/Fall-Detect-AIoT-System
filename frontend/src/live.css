@@ -342,7 +342,8 @@ audio { max-width:100%;margin:16px 0; }
 .pagination-controls,.pagination-numbers{display:flex;align-items:center;gap:6px}
 .pagination button{min-width:38px;min-height:40px;padding:8px 12px;border:1px solid #dbe6e3;border-radius:10px;background:#fff;color:#31545a;cursor:pointer;font:inherit}
 .pagination button[aria-current=page]{background:#147d78;color:#fff;border-color:#147d78}.pagination button:disabled{opacity:.4;cursor:default}.pagination button:focus-visible{outline:3px solid #63b9b2;outline-offset:2px}
-.filters-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:24px 0}.event-filters{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.filters-grid .field{margin:0}
+.filters-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:24px 0}.event-filters{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.event-filter-actions { padding-bottom:24px; }.filters-grid .field{margin:0}
 .reminder-item.panel{padding:24px;display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:18px;align-items:center}.reminder-item>div{min-width:0}.reminder-item h2{overflow-wrap:anywhere}.reminder-item>.badge{flex:none;width:auto;white-space:nowrap}.reminder-item p{line-height:1.8}
 .sidebar-footer{margin-top:auto}.sidebar-logout{display:flex;align-items:center;gap:12px;background:none;border:0;color:#526f76;font:inherit;padding:14px 18px;width:100%;cursor:pointer;border-radius:12px}.sidebar-logout:hover{background:#e7f2ef}.sidebar-footer .sidebar-bottom{position:static;margin-top:12px}
 .home-card-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}.house-gallery>.pagination{grid-column:1/-1}

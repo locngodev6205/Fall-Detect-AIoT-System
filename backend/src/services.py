@@ -273,11 +273,11 @@ def deliver_mail():
 def deliver_telegram():
     token=os.getenv('TELEGRAM_BOT_TOKEN')
     with db.connect() as conn:
-        jobs=conn.execute("SELECT d.*,h.settings,e.kind,e.observed_at,e.status AS event_status,c.name FROM deliveries d JOIN homes h ON h.id=d.home_id JOIN events e ON e.id=d.event_id JOIN cameras c ON c.id=e.camera_id WHERE d.status='pending' AND d.next_attempt<=? LIMIT 3",(time.time(),)).fetchall()
+        jobs=conn.execute("SELECT d.*,h.settings,e.kind,e.observed_at,e.status AS event_status,EXISTS (SELECT 1 FROM event_reads er JOIN memberships m ON m.home_id=e.home_id AND m.user_id=er.user_id LEFT JOIN camera_grants g ON g.camera_id=e.camera_id AND g.user_id=er.user_id WHERE er.event_id=e.id AND (m.role='owner' OR (m.role='caregiver' AND g.can_view AND g.can_handle_events))) AS is_read,c.name FROM deliveries d JOIN homes h ON h.id=d.home_id JOIN events e ON e.id=d.event_id JOIN cameras c ON c.id=e.camera_id WHERE d.status='pending' AND d.next_attempt<=? LIMIT 3",(time.time(),)).fetchall()
     for job in jobs:
         settings=models.Settings(**json.loads(job['settings']))
         try:
-            if not settings.telegram_enabled or job['event_status'] in ('RESOLVED','FALSE_ALARM') or (job['event_status']!='OPEN' and job['sent_count']>0):
+            if not settings.telegram_enabled or job['is_read'] or job['event_status'] in ('RESOLVED','FALSE_ALARM') or (job['event_status']!='OPEN' and job['sent_count']>0):
                 with db.connect() as conn: conn.execute("UPDATE deliveries SET status='cancelled' WHERE id=?",(job['id'],))
                 continue
             if not token or not settings.telegram_chat_id: raise RuntimeError('Chưa cấu hình bot hoặc người nhận Telegram')

@@ -471,7 +471,7 @@ def scoped_event(conn,event_id,user_id,action='view'):
 @router.get('/homes/{home_id}/events')
 def events(home_id:str,current:Current,limit:int=100,status:str|None=None,kind:str|None=None,
            room_id:str|None=None,camera_id:str|None=None,hours:int|None=None,page:int|None=None,
-           page_size:int=10,start:str|None=None,end:str|None=None,severity:str|None=None,active_only:bool=False):
+           page_size:int=10,start:str|None=None,end:str|None=None,severity:str|None=None,active_only:bool=False,is_read:bool|None=None):
     if not 1<=limit<=500 or not 1<=page_size<=50 or (page is not None and page<1):
         raise HTTPException(422,'Giới hạn/trang không hợp lệ.')
     if active_only and not camera_id:
@@ -490,7 +490,10 @@ def events(home_id:str,current:Current,limit:int=100,status:str|None=None,kind:s
         clauses=['e.home_id=?',f'e.camera_id IN ({placeholders})']
         params=[home_id,*visible]
         if active_only:
-            clauses.append("e.status IN ('OPEN','ACKNOWLEDGED')")
+            clauses.append("e.status IN ('OPEN','ACKNOWLEDGED') AND e.observation!='recovered'")
+        if is_read is not None:
+            clauses.append(('' if is_read else 'NOT ')+"EXISTS (SELECT 1 FROM event_reads er WHERE er.event_id=e.id AND er.user_id=?)")
+            params.append(current['id'])
         for column,value in [('e.status',status),('e.kind',kind),('c.room_id',room_id),
                              ('e.camera_id',camera_id),('e.severity',severity)]:
             if value:
@@ -551,49 +554,29 @@ def get_event(event_id:str,current:Current):
         return svc.event_public(conn,row,current['id'])
 
 
-def read_event(conn,event,user_id,can_handle):
-    inserted=conn.execute('INSERT INTO event_reads(event_id,user_id) VALUES(?,?) ON CONFLICT DO NOTHING',
-                          (event['id'],user_id)).rowcount
-    if not can_handle or event['status']!='OPEN':
-        return inserted,None
-    conn.execute("UPDATE events SET status='ACKNOWLEDGED' WHERE id=?",(event['id'],))
-    conn.execute('INSERT INTO actions VALUES(?,?,?,?,?,?)',
-                 (db.uid(),event['id'],user_id,'acknowledge','',db.now()))
-    db.audit(conn,event['home_id'],user_id,'event.acknowledge',event['id'])
-    updated=conn.execute('SELECT * FROM events WHERE id=?',(event['id'],)).fetchone()
-    return inserted,svc.event_public(conn,updated)
-
-
 @router.post('/events/{event_id}/read')
-async def mark_event_read(event_id:str,current:Current):
-    user_id=current['id']
+def mark_event_read(event_id:str,current:Current):
     with db.connect() as conn:
         conn.execute('BEGIN IMMEDIATE')
-        event=scoped_event(conn,event_id,user_id)
-        permissions=effective_camera_permissions(conn,event['home_id'],user_id,[event['camera_id']])
-        _,updated=read_event(conn,event,user_id,permissions[event['camera_id']]['events'])
-    if updated: await svc.broadcast(updated)
+        event=scoped_event(conn,event_id,current['id'])
+        conn.execute('INSERT INTO event_reads(event_id,user_id) VALUES(?,?) ON CONFLICT DO NOTHING',
+                     (event['id'],current['id']))
     return {'id':event_id,'read':True}
 
 
 @router.post('/homes/{home_id}/events/read-all')
-async def mark_all_events_read(home_id:str,current:Current):
-    user_id=current['id']
+def mark_all_events_read(home_id:str,current:Current):
     count=0
-    broadcasts=[]
     with db.connect() as conn:
         conn.execute('BEGIN IMMEDIATE')
-        permissions=visible_event_cameras(conn,home_id,user_id)
-        if permissions:
-            placeholders=','.join('?' for _ in permissions)
-            rows=conn.execute(f"""SELECT * FROM events WHERE home_id=? AND camera_id IN ({placeholders})
-                AND status IN ('OPEN','ACKNOWLEDGED') ORDER BY received_at,id""",[home_id,*permissions]).fetchall()
-            for event in rows:
-                inserted,updated=read_event(conn,event,user_id,permissions[event['camera_id']]['events'])
-                count+=inserted
-                if updated: broadcasts.append(updated)
-    for event in broadcasts: await svc.broadcast(event)
-    return {'read_count':count,'acknowledged_count':len(broadcasts)}
+        visible=visible_event_cameras(conn,home_id,current['id'])
+        if visible:
+            placeholders=','.join('?' for _ in visible)
+            count=conn.execute(f"""INSERT INTO event_reads(event_id,user_id)
+                SELECT e.id,? FROM events e WHERE e.home_id=? AND e.camera_id IN ({placeholders})
+                AND NOT EXISTS (SELECT 1 FROM event_reads er WHERE er.event_id=e.id AND er.user_id=?)
+                ON CONFLICT DO NOTHING""",[current['id'],home_id,*visible,current['id']]).rowcount
+    return {'read_count':count}
 
 
 @router.get('/events/{event_id}/updates')
@@ -640,12 +623,7 @@ async def event_action(event_id:str,payload:m.Action,current:Current):
     with db.connect() as conn:
         conn.execute('BEGIN IMMEDIATE')
         row=scoped_event(conn,event_id,current['id'],'events')
-        closing=payload.action in ('resolve','safe','false_alarm')
-        if closing and row['observation'] in ('abnormal','suspected') and (not payload.confirm_abnormal or not payload.note.strip()):
-            raise HTTPException(409,'Còn dấu hiệu bất thường. Cần xác nhận và ghi chú trước khi kết thúc.')
         if row['status'] in ('RESOLVED','FALSE_ALARM') and payload.action!='note': raise HTTPException(409,'Sự kiện đã kết thúc.')
-        if payload.action=='acknowledge': conn.execute("UPDATE events SET status='ACKNOWLEDGED' WHERE id=?",(event_id,))
-        if closing: conn.execute('UPDATE events SET status=? WHERE id=?',('FALSE_ALARM' if payload.action=='false_alarm' else 'RESOLVED',event_id))
         if payload.action=='silence':
             if row['kind']=='environment' and row['observation']=='abnormal': raise HTTPException(409,'Không tắt cảnh báo môi trường đang bất thường từ thao tác này.')
             conn.execute('INSERT INTO commands(id,camera_id,home_id,user_id,kind,payload,expires,created_at,idempotency_key) VALUES(?,?,?,?,?,?,?,?,?)',

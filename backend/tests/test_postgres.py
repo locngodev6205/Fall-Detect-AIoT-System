@@ -723,9 +723,9 @@ class PostgresTests(unittest.TestCase):
         self.assertEqual(device.post('/api/device/events',json=payload).json()['id'],event_id)
         history=owner.get(f"/api/homes/{home['id']}/events").json()
         self.assertEqual(len(history),1)
-        self.assertEqual(owner.post(f'/api/events/{event_id}/actions',json={'action':'acknowledge'}).json()['status'],'ACKNOWLEDGED')
-        self.assertEqual(owner.post(f'/api/events/{event_id}/actions',json={'action':'safe'}).status_code,409)
-        self.assertEqual(owner.post(f'/api/events/{event_id}/actions',json={'action':'safe','note':'Đã kiểm tra','confirm_abnormal':True}).json()['status'],'RESOLVED')
+        self.assertTrue(owner.post(f'/api/events/{event_id}/read').json()['read'])
+        self.assertEqual(owner.post(f'/api/events/{event_id}/actions',json={'action':'safe'}).status_code,422)
+        self.assertEqual(owner.post(f'/api/events/{event_id}/actions',json={'action':'safe','note':'Đã kiểm tra','confirm_abnormal':True}).status_code,422)
         # Re-read persisted data from PostgreSQL.
         self.assertEqual(len(owner.get(f"/api/homes/{home['id']}/events").json()),1)
 
@@ -1192,11 +1192,11 @@ class PostgresTests(unittest.TestCase):
         event_id=first['items'][0]['id']
         self.assertEqual(owner.post(f'/api/events/{event_id}/read').status_code,200)
         closed_id=first['items'][1]['id']
-        closed=owner.post(f'/api/events/{closed_id}/actions',json={'action':'safe','note':'Đã kiểm tra','confirm_abnormal':True})
-        self.assertEqual(closed.status_code,200,closed.text)
+        with db.connect('worker',home['id']) as conn:
+            conn.execute("UPDATE annha.events SET status='RESOLVED' WHERE id=%s",(closed_id,))
         blockers=owner.get(url,params={'camera_id':camera['id'],'active_only':True,'page':1,'page_size':20}).json()
         self.assertEqual(blockers['total'],12)
-        self.assertEqual({item['status'] for item in blockers['items']},{'OPEN','ACKNOWLEDGED'})
+        self.assertEqual({item['status'] for item in blockers['items']},{'OPEN'})
         self.assertEqual(owner.get(url,params={'active_only':True}).status_code,422)
         self.assertEqual(owner.get(url+'?page=0').status_code,422)
         self.assertEqual(outsider.get(url+'?page=1').status_code,404)
@@ -1230,6 +1230,13 @@ class PostgresTests(unittest.TestCase):
         self.assertIn('camera_name',summary['items'][0])
         self.assertTrue(all(item['status'] in ('OPEN','ACKNOWLEDGED') for item in summary['items']))
         self.assertEqual(outsider.get(f"/api/homes/{home['id']}/active-events").status_code,404)
+        bulk=f"/api/homes/{home['id']}/events/read-all"
+        self.assertEqual(owner.post(bulk).json(),{'read_count':105})
+        self.assertEqual(owner.post(bulk).json(),{'read_count':0})
+        self.assertEqual(owner.get(f"/api/homes/{home['id']}/active-events").json()['unread_count'],0)
+        self.assertEqual(owner.get(f"/api/homes/{home['id']}/events?is_read=false&page=1").json()['total'],0)
+        with db.connect('worker',home['id']) as conn:
+            self.assertEqual(conn.execute('SELECT count(*) AS n FROM annha.event_actions WHERE home_id=%s',(home['id'],)).fetchone()['n'],0)
 
     def test_tts_preview_is_ephemeral_and_scoped(self):
         from unittest.mock import patch
@@ -1408,7 +1415,7 @@ class PostgresTests(unittest.TestCase):
             self.assertNotIn('-100123456789',public.text)
             policy=owner.put(f"/api/homes/{home['id']}/notification-policy",json={'reminder_interval_minutes':15,'max_reminders':3})
             self.assertEqual(policy.status_code,200,policy.text)
-            self.assertEqual(policy.json()['persistent_environment_after_ack'],'stop_until_new_episode')
+            self.assertEqual(policy.json()['persistent_environment_after_read'],'stop_for_recipient')
             legacy=owner.get(f"/api/homes/{home['id']}/settings").json()
             self.assertEqual(legacy['telegram_chat_id'],'')
             with patch('backend.src.pgapi.svc.send_telegram_text',return_value='mock-test-message') as test_send:
@@ -1453,6 +1460,19 @@ class PostgresTests(unittest.TestCase):
                   WHERE a.delivery_id=ANY(%s) AND a.provider='telegram' ''',([row['id'] for row in queued],)).fetchall()
             self.assertEqual(len(attempts),2)
             self.assertEqual(len({row['provider_account_ref'] for row in attempts}),2)
+            # Reading stops only that recipient's notifications, not another caregiver's.
+            self.assertEqual(owner.post(f"/api/events/{fall.json()['id']}/read").status_code,200)
+            with db.connect('worker',home['id']) as conn:
+                conn.execute("UPDATE annha.notification_deliveries SET last_dispatch_at=now()-interval '16 minutes' WHERE event_id=%s",(fall.json()['id'],))
+                for row in queued:
+                    eligible=conn.execute('SELECT annha_private.can_schedule_notification_reminder(%s) AS ok',(row['id'],)).fetchone()['ok']
+                    self.assertEqual(eligible,row['recipient_user_id']==caregiver_user['id'])
+            services.schedule_notification_reminders(home['id'])
+            with db.connect('worker',home['id']) as conn:
+                reminders=conn.execute("""SELECT c.recipient_user_id::text AS recipient_user_id FROM annha.notification_deliveries d
+                  JOIN annha.notification_channels c ON c.id=d.channel_id
+                  WHERE d.event_id=%s AND d.dispatch_kind='reminder'""",(fall.json()['id'],)).fetchall()
+                self.assertEqual([row['recipient_user_id'] for row in reminders],[caregiver_user['id']])
             pending_event=device.post('/api/device/events',json={'event_id':'phase4-revocation-pending','kind':'fall','severity':'warning',
                 'observation':'abnormal','observed_at':db.now().isoformat()})
             self.assertEqual(pending_event.status_code,200,pending_event.text)
@@ -1491,7 +1511,7 @@ class PostgresTests(unittest.TestCase):
             with db.connect('worker',other_home['id']) as conn:
                 self.assertEqual(conn.execute('SELECT count(*) AS n FROM annha.notification_deliveries WHERE event_id=%s',(cross_home.json()['id'],)).fetchone()['n'],0)
 
-    def test_phase4_reminders_stop_on_ack_and_new_episode_restarts(self):
+    def test_phase4_reminders_stop_on_read_and_new_episode_restarts(self):
         from unittest.mock import patch
         owner,owner_user=self.account('phase4-reminders@example.com')
         home,room,camera,provision=self.home_camera(owner);device=self.device(provision)
@@ -1519,7 +1539,7 @@ class PostgresTests(unittest.TestCase):
             with db.connect('worker',home['id']) as conn:
                 self.assertEqual(conn.execute('SELECT count(*) AS n FROM annha.notification_deliveries WHERE event_id=%s',(event_id,)).fetchone()['n'],2)
 
-            acknowledged=owner.post(f"/api/events/{event_id}/actions",json={'action':'acknowledge','note':'Đã kiểm tra'})
+            acknowledged=owner.post(f"/api/events/{event_id}/read")
             self.assertEqual(acknowledged.status_code,200,acknowledged.text)
             with db.connect('worker',home['id']) as conn:
                 conn.execute("UPDATE annha.notification_deliveries SET status='accepted',accepted_at=now()-interval '16 minutes' WHERE id=%s",(reminder['id'],))

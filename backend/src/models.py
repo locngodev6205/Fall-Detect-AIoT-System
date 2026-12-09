@@ -122,7 +122,7 @@ class Claim(Model):
     room_id: str
 
 class Action(Model):
-    action: Literal['acknowledge','resolve','safe','false_alarm','note','silence']
+    action: Literal['note','silence']
     note: str = Field(default='',max_length=2000)
     confirm_abnormal: bool = False
 

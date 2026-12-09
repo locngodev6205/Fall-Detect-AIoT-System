@@ -80,3 +80,13 @@ python3 scripts/cloud/deploy_postgres.py --env .env --migrations-only
 ```
 
 Cờ này chỉ áp migration chưa có trong ledger và xác minh checksum, không provision/ghi lại runtime credentials. 013 đã được kiểm tra trên PostgreSQL 16 cô lập trước khi áp lên Neon; ledger/checksum/RLS/grants hậu migration đạt. Không chạy lại SQL bootstrap hoặc reset database. Xem mục 9 của báo cáo Phase 5 (`docs/reports/PHASE_05_IMPLEMENTATION_REPORT.md`; báo cáo cục bộ, không nằm trong Git).
+
+## Trạng thái đã đọc của sự kiện
+
+Migration `020_read_only_events.sql` dừng thông báo và nhắc lại cho từng người nhận đã đọc. Cần áp migration này cùng bản cập nhật API/frontend; không sửa hoặc chạy lại các migration cũ.
+
+```bash
+python3 scripts/cloud/deploy_postgres.py --env .env --migrations-only
+```
+
+API đã đọc chỉ ghi receipt của tài khoản hiện tại, không đổi trạng thái xử lý chung. Đánh dấu tất cả bao gồm mọi sự kiện được phép xem, kể cả lịch sử cũ; thực hiện bằng một truy vấn ghi hàng loạt. Những quan sát còn bất thường hoặc thiếu dữ liệu vẫn chặn OTA; thiết bị báo phục hồi sẽ tự gỡ chặn, không cần người dùng xác nhận an toàn.

@@ -102,11 +102,11 @@ def blocked(camera, connection=None, *, home=None):
             with db.connect('auth') as conn:
                 home = conn.execute('SELECT home_id FROM annha.cameras WHERE id=%s', (camera,)).fetchone()['home_id']
         with db.connect('device', home=home, camera=camera) as conn:
-            return bool(conn.execute("SELECT 1 FROM annha.events WHERE camera_id=%s AND status IN ('OPEN','ACKNOWLEDGED') LIMIT 1", (camera,)).fetchone())
+            return bool(conn.execute("SELECT 1 FROM annha.events WHERE camera_id=%s AND status IN ('OPEN','ACKNOWLEDGED') AND observation!='recovered' LIMIT 1", (camera,)).fetchone())
     if connection is not None:
-        return bool(connection.execute("SELECT 1 FROM events WHERE camera_id=? AND status IN ('OPEN','ACKNOWLEDGED') LIMIT 1", (camera,)).fetchone())
+        return bool(connection.execute("SELECT 1 FROM events WHERE camera_id=? AND status IN ('OPEN','ACKNOWLEDGED') AND observation!='recovered' LIMIT 1", (camera,)).fetchone())
     with db.connect() as conn:
-        return bool(conn.execute("SELECT 1 FROM events WHERE camera_id=? AND status IN ('OPEN','ACKNOWLEDGED') LIMIT 1", (camera,)).fetchone())
+        return bool(conn.execute("SELECT 1 FROM events WHERE camera_id=? AND status IN ('OPEN','ACKNOWLEDGED') AND observation!='recovered' LIMIT 1", (camera,)).fetchone())
 
 
 class CreateJob(BaseModel):

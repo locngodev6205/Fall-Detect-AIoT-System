@@ -230,7 +230,9 @@ class BusinessTests(unittest.TestCase):
         ingest('wrong-kind',kind='device')
         ingest('wrong-severity',severity='critical')
         closed=ingest('closed')
-        owner.post(f'/api/events/{closed}/actions',json={'action':'resolve','confirm_abnormal':True,'note':'Đã kiểm tra'})
+        # A legacy closed record remains filterable, without restoring retired actions.
+        with db.connect() as conn:
+            conn.execute("UPDATE events SET status='RESOLVED' WHERE id=?",(closed,))
         ingest('old',when=now-timedelta(days=2))
 
         filters={'room_id':room['id'],'kind':'fall','severity':'warning','status':'OPEN',
@@ -250,7 +252,7 @@ class BusinessTests(unittest.TestCase):
         owner.post(f'/api/events/{first}/read')
         blockers=owner.get(url,params={'active_only':True,'camera_id':camera['id'],'page':1}).json()
         self.assertEqual(blockers['total'],6)
-        self.assertEqual({item['status'] for item in blockers['items']},{'OPEN','ACKNOWLEDGED'})
+        self.assertEqual({item['status'] for item in blockers['items']},{'OPEN'})
         self.assertIn('device',{item['kind'] for item in blockers['items']})
         self.assertIn('critical',{item['severity'] for item in blockers['items']})
         self.assertEqual(owner.get(url,params={'active_only':True}).status_code,422)
@@ -300,9 +302,9 @@ class BusinessTests(unittest.TestCase):
         self.assertEqual(device.post('/api/device/events',json=payload).json()['id'],event_id)
         history=owner.get(f"/api/homes/{home['id']}/events").json()
         self.assertEqual(len(history),1)
-        self.assertEqual(owner.post(f'/api/events/{event_id}/actions',json={'action':'acknowledge'}).json()['status'],'ACKNOWLEDGED')
-        self.assertEqual(owner.post(f'/api/events/{event_id}/actions',json={'action':'safe'}).status_code,409)
-        self.assertEqual(owner.post(f'/api/events/{event_id}/actions',json={'action':'safe','note':'Đã kiểm tra','confirm_abnormal':True}).json()['status'],'RESOLVED')
+        self.assertTrue(owner.post(f'/api/events/{event_id}/read').json()['read'])
+        self.assertEqual(owner.post(f'/api/events/{event_id}/actions',json={'action':'safe'}).status_code,422)
+        self.assertEqual(owner.post(f'/api/events/{event_id}/actions',json={'action':'safe','note':'Đã kiểm tra','confirm_abnormal':True}).status_code,422)
         db.initialize()
         self.assertEqual(len(owner.get(f"/api/homes/{home['id']}/events").json()),1)
 

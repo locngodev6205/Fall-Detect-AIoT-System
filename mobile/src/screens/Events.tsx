@@ -19,7 +19,6 @@ import {
   AlertBanner,
   Card,
   Choice,
-  ConfirmationDialog,
   EmptyState,
   ErrorState,
   EventCard,
@@ -70,13 +69,43 @@ export function EventsScreen() {
       />
       {error && <ErrorState error={error} />}
       <SecondaryButton
-        title="Đánh dấu sự kiện đang mở đã đọc"
+        title={busy ? "Đang lưu…" : "Đánh dấu tất cả đã đọc"}
         disabled={!homeId || busy}
         onPress={() => {
           setBusy(true);
           void events
             .readAll(homeId)
-            .then(() => client.invalidateQueries())
+            .then(async () => {
+              await Promise.all([
+                client.cancelQueries({ queryKey: ["events", homeId] }),
+                client.cancelQueries({ queryKey: ["alerts", homeId] }),
+              ]);
+              client.setQueriesData<{ items: Event[] }>(
+                { queryKey: ["events", homeId] },
+                (previous) =>
+                  previous && {
+                    ...previous,
+                    items: previous.items.map((item) => ({
+                      ...item,
+                      is_read: true,
+                    })),
+                  },
+              );
+              client.setQueryData<{ items: Event[]; unread_count: number }>(
+                ["alerts", homeId],
+                (previous) =>
+                  previous && {
+                    ...previous,
+                    unread_count: 0,
+                    items: previous.items.map((item) => ({
+                      ...item,
+                      is_read: true,
+                    })),
+                  },
+              );
+              void client.invalidateQueries({ queryKey: ["events", homeId] });
+              void client.invalidateQueries({ queryKey: ["alerts", homeId] });
+            })
             .catch(setError)
             .finally(() => setBusy(false));
         }}
@@ -152,15 +181,14 @@ export function EventsScreen() {
           onChange={(v) => update("kind", v)}
         />
         <Choice
-          label="Trạng thái"
-          value={filters.status || ""}
+          label="Trạng thái đọc"
+          value={filters.is_read || ""}
           options={[
             { value: "", label: "Tất cả" },
-            ...["OPEN", "ACKNOWLEDGED", "RESOLVED", "FALSE_ALARM"].map(
-              (value) => ({ value, label: statusNames[value]! }),
-            ),
+            { value: "false", label: "Chưa đọc" },
+            { value: "true", label: "Đã đọc" },
           ]}
-          onChange={(v) => update("status", v)}
+          onChange={(v) => update("is_read", v)}
         />
         <Choice
           label="Mức độ"
@@ -290,7 +318,16 @@ export function EventDetail() {
     setError(null);
     try {
       await fn();
-      await client.invalidateQueries();
+      await client.cancelQueries({
+        queryKey: ["event", homeId, id],
+        exact: true,
+      });
+      client.setQueryData<Event>(
+        ["event", homeId, id],
+        (previous) => previous && { ...previous, is_read: true },
+      );
+      void client.invalidateQueries({ queryKey: ["events", homeId] });
+      void client.invalidateQueries({ queryKey: ["alerts", homeId] });
       setAction("");
       setConfirm(false);
       setNote("");
@@ -306,10 +343,6 @@ export function EventDetail() {
         {event && (
           <>
             <View style={s.row}>
-              <StatusBadge
-                text={event.status}
-                danger={event.status === "OPEN"}
-              />
               <StatusBadge text={event.is_read ? "Đã đọc" : "Chưa đọc"} />
             </View>
             <Text style={s.heading}>
@@ -339,49 +372,13 @@ export function EventDetail() {
               )}
             </Card>
             <Card>
-              <SectionHeader title="Xác nhận & xử lý" />
+              <SectionHeader title="Trạng thái đọc" />
               {!event.is_read && (
                 <SecondaryButton
                   title="Đánh dấu đã đọc"
                   disabled={working}
                   onPress={() => void run(() => events.read(id))}
                 />
-              )}
-              <Label muted>
-                {allowed
-                  ? "Đánh dấu đã đọc cũng tiếp nhận sự kiện đang mở theo quy tắc máy chủ."
-                  : "Đã đọc và trạng thái xử lý là hai thông tin riêng."}
-              </Label>
-              {allowed && ["OPEN", "ACKNOWLEDGED"].includes(event.status) && (
-                <>
-                  <View style={s.row}>
-                    <PrimaryButton
-                      title="An toàn"
-                      disabled={working}
-                      onPress={() => setAction("safe")}
-                    />
-                    <SecondaryButton
-                      title="Báo giả"
-                      disabled={working}
-                      onPress={() => setAction("false_alarm")}
-                    />
-                  </View>
-                  <SecondaryButton
-                    title="Tạm tắt âm báo"
-                    disabled={working}
-                    onPress={() =>
-                      ConfirmationDialog({
-                        title: "Tạm tắt âm báo?",
-                        message:
-                          "Máy chủ kiểm tra tình trạng bất thường trước khi gửi lệnh.",
-                        onConfirm: () =>
-                          void run(() =>
-                            events.action(id, "silence", "", false),
-                          ),
-                      })
-                    }
-                  />
-                </>
               )}
               {allowed && (
                 <SecondaryButton

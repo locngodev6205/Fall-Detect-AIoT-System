@@ -64,28 +64,38 @@ export function App() {
       // A network outage preserves the last authorized summary until reconnect.
     }
   }
-  async function markAlertRead(eventId) {
-    if (readingAlertId) return;
-    const targetHome=home?.id;
-    setReadingAlertId(eventId);
+  const readInFlight = useRef(false);
+  async function readEvents(eventId = null) {
+    if (readInFlight.current || !home) return null;
+    const targetHome = home.id, session = alertSessionRef.current;
+    readInFlight.current = true;
+    setReadingAlertId(eventId || 'all');
     try {
-      await api('/events/'+eventId+'/read',{method:'POST',body:{}});
-      if (activeHomeRef.current !== targetHome) return;
+      const result = await api(eventId ? '/events/'+eventId+'/read' : '/homes/'+targetHome+'/events/read-all', {method:'POST',body:{}});
+      if (activeHomeRef.current !== targetHome || session !== alertSessionRef.current) return null;
+      // Ignore summary requests started before this write completed.
+      alertRequestRef.current++;
       setActiveAlerts(previous => {
-        const wasUnread=previous.items.some(item=>item.id===eventId&&!item.is_read);
-        return {...previous,unread_count:Math.max(0,(previous.unread_count??previous.count??0)-(wasUnread?1:0)),
-          items:previous.items.map(item=>item.id===eventId?{...item,is_read:true}:item)};
+        const wasUnread = previous.items.some(item => item.id === eventId && !item.is_read);
+        return {...previous,
+          unread_count:eventId ? Math.max(0,(previous.unread_count??previous.count??0)-(wasUnread?1:0)) : 0,
+          items:previous.items.map(item => !eventId || item.id === eventId ? {...item,is_read:true} : item)};
       });
-      reloadAlerts(targetHome);reload();
-    } catch (error) { if (activeHomeRef.current === targetHome) notify(error.message); }
-    finally { setReadingAlertId(''); }
+      setData(previous => previous.homeId === targetHome ? {...previous,
+        events:previous.events.map(item => !eventId || item.id === eventId ? {...item,is_read:true} : item)} : previous);
+      setAlertTick(value => value + 1);
+      void reloadAlerts(targetHome);
+      return result;
+    } finally {
+      readInFlight.current = false;
+      if (session === alertSessionRef.current) setReadingAlertId('');
+    }
+  }
+  async function markAlertRead(eventId) {
+    try { await readEvents(eventId); } catch(error) { notify(error.message); }
   }
   async function markAllAlertsRead() {
-    if (readingAlertId || !home) return;
-    const targetHome=home.id;setReadingAlertId('all');
-    try { await api('/homes/'+targetHome+'/events/read-all',{method:'POST',body:{}});if(activeHomeRef.current===targetHome){reloadAlerts(targetHome);reload();} }
-    catch(error){if(activeHomeRef.current===targetHome)notify(error.message);}
-    finally{setReadingAlertId('');}
+    try { await readEvents(); } catch(error) { notify(error.message); }
   }
   function selectHome(value) { setHomeId(value);sessionStorage.setItem('annha-active-home', value);setData({ ...emptyData, homeId: null }); }
   async function reloadHomes() {
@@ -160,7 +170,7 @@ export function App() {
   }, [user?.id,home?.id]);
   const currentData = data.homeId === home?.id ? data : emptyData;
   const unreadAlertCount=activeAlerts.unread_count??activeAlerts.count;
-  const value = { user, setUser, home, homes, homeId: home?.id, selectHome, reloadHomes, ...currentData, tick, alertTick, reloadAlerts, reload, notify, confirm, can, logout };
+  const value = { user, setUser, home, homes, homeId: home?.id, selectHome, reloadHomes, ...currentData, tick, alertTick, readEvents, readingAlertId, reloadAlerts, reload, notify, confirm, can, logout };
   function screen() {
     if (section === 'homes') return homesError ? <div className="notice error">{homesError}<Button onClick={() => reloadHomes().catch(() => {})}>Thử lại</Button></div> : homesLoading && !homes.length ? <p>Đang tải danh sách nhà…</p> : <Homes/>;
     if (section === 'account') return <Account/>;
@@ -175,7 +185,7 @@ export function App() {
       case 'setup': return <Setup/>;
       case 'cameras': return <Cameras/>;
       case 'camera': return <CameraDetail id={id}/>;
-      case 'events': case 'backend-alerts': return <Events initialStatus={params.get('status')||''}/>;
+      case 'events': case 'backend-alerts': return <Events initialRead={params.get('is_read')||''}/>;
       case 'event': return <EventDetail key={id} id={id}/>;
       case 'environment': return <Environment/>;
       case 'reminders': return <Reminders key={home.id + (id || '')} initialTab={id === 'send' ? 'send' : 'schedule'}/>;

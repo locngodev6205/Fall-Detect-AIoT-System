@@ -26,7 +26,12 @@ jest.mock("../src/state/app", () => ({
   }),
 }));
 jest.mock("../src/services/api", () => ({
-  events: { detail: jest.fn(), timeline: jest.fn(), action: jest.fn() },
+  events: {
+    detail: jest.fn(),
+    timeline: jest.fn(),
+    action: jest.fn(),
+    read: jest.fn(),
+  },
 }));
 
 const original: Event = {
@@ -58,14 +63,17 @@ function deferred<T>() {
   });
   return { promise, resolve, reject };
 }
-function mount(timelineData: Page<EventTimelineItem> = timeline) {
+function mount(
+  timelineData: Page<EventTimelineItem> = timeline,
+  eventData: Event = original,
+) {
   const client = new QueryClient({
     defaultOptions: {
       queries: { retry: false, staleTime: Infinity },
       mutations: { retry: false },
     },
   });
-  client.setQueryData(["event", "home-a", "event-a"], original);
+  client.setQueryData(["event", "home-a", "event-a"], eventData);
   client.setQueryData(
     ["event", "home-a", "event-a", "timeline", 1],
     timelineData,
@@ -243,5 +251,27 @@ test("combined timeline keeps newest note above device updates and older notes",
   expect(content.indexOf("recovered")).toBeLessThan(
     content.indexOf("Ghi chú trước đó"),
   );
+  client.clear();
+});
+
+test("read action updates the receipt without manual safety or false alarm controls", async () => {
+  const request = deferred<unknown>();
+  (events.read as jest.Mock).mockReturnValue(request.promise);
+  const { client } = mount(timeline, { ...original, is_read: false });
+  expect(screen.queryByText("An toàn")).toBeNull();
+  expect(screen.queryByText("Báo giả")).toBeNull();
+  fireEvent.press(screen.getByText("Đánh dấu đã đọc"));
+  await waitFor(() => expect(events.read).toHaveBeenCalledWith("event-a"));
+  await act(async () => request.resolve({ read: true }));
+  await waitFor(() =>
+    expect(
+      client.getQueryData<Event>(["event", "home-a", "event-a"])?.is_read,
+    ).toBe(true),
+  );
+  expect(
+    client.getQueryData<Event>(["event", "home-a", "event-a"])?.status,
+  ).toBe("OPEN");
+  expect(events.action).not.toHaveBeenCalled();
+  await waitFor(() => expect(screen.queryByText("Đánh dấu đã đọc")).toBeNull());
   client.clear();
 });

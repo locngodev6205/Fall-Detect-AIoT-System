@@ -6,7 +6,7 @@ export function AlertPopover({ alerts, sound, onRead, onReadAll, readingId, onCl
   return <section className="alert-popover" aria-label="Thông báo sự kiện">
     <header><strong>Thông báo</strong><button onClick={() => { onClose();go('/events'); }}>Xem tất cả</button></header>
     <AlertSoundControl sound={sound}/>
-    {!!alerts.unread_count&&<button className="alert-popover-read-all" disabled={Boolean(readingId)} onClick={onReadAll}>Đánh dấu tất cả đã đọc</button>}
+    {!!alerts.unread_count&&<button className="alert-popover-read-all" disabled={Boolean(readingId)} onClick={onReadAll}>{readingId==='all'?'Đang lưu…':'Đánh dấu tất cả đã đọc'}</button>}
     {alerts.items.length ? alerts.items.map(event => <div className="alert-popover-entry" key={event.id}>
       {event.is_read ? <div className="alert-popover-row is-read">
         <span className={'alert-dot '+(event.severity==='critical'?'critical':'')}/>

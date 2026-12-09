@@ -24,6 +24,7 @@ import { CameraCard } from "../components/Camera";
 export function Dashboard() {
   const { user, home, homeId, refresh } = useApp();
   const data = useHomeData();
+  const unreadAlert = data.alerts.data?.items.find(event => !event.is_read);
   const homeQuery = useQuery({
     queryKey: ["homes", user?.id],
     queryFn: homes.list,
@@ -80,15 +81,15 @@ export function Dashboard() {
             />
           </View>
           <QueryState query={data.alerts}>
-            {data.alerts.data?.items[0] && (
+            {unreadAlert && (
               <AlertBanner
                 text={
-                  eventNames[data.alerts.data.items[0].kind] +
+                  eventNames[unreadAlert.kind] +
                   " · " +
-                  dateTime(data.alerts.data.items[0].observed_at)
+                  dateTime(unreadAlert.observed_at)
                 }
                 onPress={() =>
-                  router.push(`/event/${data.alerts.data!.items[0]!.id}`)
+                  router.push(`/event/${unreadAlert.id}`)
                 }
               />
             )}

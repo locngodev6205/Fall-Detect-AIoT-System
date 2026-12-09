@@ -457,7 +457,7 @@ def put_smart_modes(camera_id:str,payload:m.SmartModes,current:Current):
 
 @router.get('/homes/{home_id}/events')
 def events(home_id:str,current:Current,limit:int=100,status:str|None=None,kind:str|None=None,
-           room_id:str|None=None,camera_id:str|None=None,hours:int|None=None,page:int|None=None,page_size:int=10,start:str|None=None,end:str|None=None,severity:str|None=None,active_only:bool=False):
+           room_id:str|None=None,camera_id:str|None=None,hours:int|None=None,page:int|None=None,page_size:int=10,start:str|None=None,end:str|None=None,severity:str|None=None,active_only:bool=False,is_read:bool|None=None):
     membership(home_id,current['id'])
     if not 1<=limit<=500 or not 1<=page_size<=50 or (page is not None and page<1): raise HTTPException(422,'Giới hạn/trang không hợp lệ.')
     if hours is not None and not 1<=hours<=87600: raise HTTPException(422,'Khoảng thời gian không hợp lệ.')
@@ -468,7 +468,10 @@ def events(home_id:str,current:Current,limit:int=100,status:str|None=None,kind:s
     if severity and severity not in ('info','warning','critical'): raise HTTPException(422,'Mức cảnh báo không hợp lệ.')
     clauses=['e.home_id=%s'];args=[home_id]
     if active_only:
-        clauses.append("e.status IN ('OPEN','ACKNOWLEDGED')")
+        clauses.append("e.status IN ('OPEN','ACKNOWLEDGED') AND e.observation!='recovered'")
+    if is_read is not None:
+        clauses.append(('' if is_read else 'NOT ')+"EXISTS (SELECT 1 FROM annha.event_reads er WHERE er.event_id=e.id AND er.user_id=%s)")
+        args.append(current['id'])
     if a: clauses.append('e.first_observed_at>=%s');args.append(a)
     if b: clauses.append('e.first_observed_at<%s');args.append(b)
     for column,value in [('e.status',status),('e.kind',kind),('c.room_id',room_id),('e.camera_id',camera_id),('e.severity',severity)]:
@@ -520,46 +523,28 @@ def get_event(event_id:str,current:Current):
     home=event_scope(event_id,current)
     with db.connect('app',home,current['id']) as conn: return svc.event_public(conn,conn.execute('SELECT e.*,EXISTS (SELECT 1 FROM annha.event_reads er WHERE er.event_id=e.id AND er.user_id=%s) AS is_read FROM annha.events e WHERE e.id=%s',(current['id'],event_id)).fetchone())
 
-def _read_event(conn,event,current):
-    inserted=conn.execute('''INSERT INTO annha.event_reads(home_id,camera_id,event_id,user_id)
-        VALUES(%s,%s,%s,%s) ON CONFLICT(event_id,user_id) DO NOTHING RETURNING event_id''',
-        (event['home_id'],event['camera_id'],event['id'],current['id'])).fetchone() is not None
-    allowed=conn.execute('SELECT annha_private.can_camera(%s,%s,%s) AS allowed',
-        (event['home_id'],event['camera_id'],'events')).fetchone()['allowed']
-    if allowed and event['status']=='OPEN':
-        updated=conn.execute("UPDATE annha.events SET status='ACKNOWLEDGED',updated_at=now() WHERE id=%s AND status='OPEN' RETURNING id",(event['id'],)).fetchone()
-        if not updated:
-            return inserted,False
-        conn.execute('''INSERT INTO annha.event_actions(home_id,camera_id,event_id,user_id,action,request_id)
-            VALUES(%s,%s,%s,%s,'acknowledge',%s)''',
-            (event['home_id'],event['camera_id'],event['id'],current['id'],db.uid()))
-        db.audit(conn,event['home_id'],current['id'],'event.acknowledge',event['id'])
-        return inserted,True
-    return inserted,False
-
 @router.post('/events/{event_id}/read')
-async def mark_event_read(event_id:str,current:Current):
+def mark_event_read(event_id:str,current:Current):
     home=event_scope(event_id,current)
     with db.connect('app',home,current['id']) as conn:
-        event=fail_if_missing(conn.execute('SELECT * FROM annha.events WHERE id=%s',(event_id,)).fetchone())
-        _,changed=_read_event(conn,event,current)
-        result=svc.event_public(conn,conn.execute('SELECT * FROM annha.events WHERE id=%s',(event_id,)).fetchone()) if changed else None
-    if result: await svc.broadcast(result)
+        conn.execute('''INSERT INTO annha.event_reads(home_id,camera_id,event_id,user_id)
+            SELECT home_id,camera_id,id,%s FROM annha.events WHERE id=%s
+            ON CONFLICT(event_id,user_id) DO NOTHING''',(current['id'],event_id))
     return {'id':event_id,'read':True}
 
 @router.post('/homes/{home_id}/events/read-all')
-async def mark_all_events_read(home_id:str,current:Current):
+def mark_all_events_read(home_id:str,current:Current):
     membership(home_id,current['id'])
-    changed=[];count=0
     with db.connect('app',home_id,current['id']) as conn:
-        rows=conn.execute("SELECT * FROM annha.events WHERE home_id=%s AND status IN ('OPEN','ACKNOWLEDGED') ORDER BY received_at,id",(home_id,)).fetchall()
-        for event in rows:
-            inserted,acknowledged=_read_event(conn,event,current)
-            count+=inserted
-            if acknowledged:changed.append(event['id'])
-        broadcasts=svc.events_public(conn,conn.execute('SELECT * FROM annha.events WHERE id=ANY(%s::uuid[])',(changed,)).fetchall()) if changed else []
-    for event in broadcasts:await svc.broadcast(event)
-    return {'read_count':count,'acknowledged_count':len(changed)}
+        # RLS limits both the source events and receipts to the caller's scope.
+        count=conn.execute('''WITH inserted AS (
+            INSERT INTO annha.event_reads(home_id,camera_id,event_id,user_id)
+            SELECT e.home_id,e.camera_id,e.id,%s FROM annha.events e
+            WHERE e.home_id=%s AND NOT EXISTS (
+                SELECT 1 FROM annha.event_reads er WHERE er.event_id=e.id AND er.user_id=%s)
+            ON CONFLICT(event_id,user_id) DO NOTHING RETURNING event_id
+        ) SELECT count(*) AS n FROM inserted''',(current['id'],home_id,current['id'])).fetchone()['n']
+    return {'read_count':count}
 
 @router.get('/events/{event_id}/updates')
 def event_updates(event_id:str,current:Current,page:int=1,page_size:int=10):
@@ -602,11 +587,7 @@ async def event_action(event_id:str,payload:m.Action,current:Current):
     home=event_scope(event_id,current,'events');command=None
     with db.connect('app',home,current['id']) as conn:
         row=fail_if_missing(conn.execute('SELECT * FROM annha.events WHERE id=%s FOR UPDATE',(event_id,)).fetchone())
-        closing=payload.action in ('resolve','safe','false_alarm')
-        if closing and row['observation'] in ('abnormal','suspected') and (not payload.confirm_abnormal or not payload.note.strip()): raise HTTPException(409,'Còn bất thường; cần xác nhận và ghi chú.')
         if row['status'] in ('RESOLVED','FALSE_ALARM') and payload.action!='note': raise HTTPException(409,'Sự kiện đã kết thúc.')
-        if payload.action=='acknowledge': conn.execute("UPDATE annha.events SET status='ACKNOWLEDGED',updated_at=now() WHERE id=%s",(event_id,))
-        if closing: conn.execute('UPDATE annha.events SET status=%s,updated_at=now() WHERE id=%s',('FALSE_ALARM' if payload.action=='false_alarm' else 'RESOLVED',event_id))
         if payload.action=='silence':
             if row['kind']=='environment' and row['observation']=='abnormal': raise HTTPException(409,'Không tắt cảnh báo môi trường còn bất thường.')
             command=db.uid();conn.execute("INSERT INTO annha.commands(id,home_id,camera_id,requested_by,idempotency_key,kind,payload,expires_at) VALUES(%s,%s,%s,%s,%s,'silence',%s,%s)",(command,home,row['camera_id'],current['id'],db.uid(),db.J({'seconds':60,'event_id':event_id}),db.now()+timedelta(seconds=60)))
@@ -844,7 +825,7 @@ def save_notification_policy(home_id:str,payload:m.NotificationPolicyUpdate,curr
           (payload.reminder_interval_minutes*60,payload.max_reminders,home_id))
         db.audit(conn,home_id,current['id'],'notification.policy.update',home_id)
     return {'reminder_interval_minutes':payload.reminder_interval_minutes,'max_reminders':payload.max_reminders,
-      'stop_when_acknowledged':True,'stop_when_closed':True,'persistent_environment_after_ack':'stop_until_new_episode'}
+      'stop_when_read':True,'stop_when_closed':True,'persistent_environment_after_read':'stop_for_recipient'}
 
 @router.put('/homes/{home_id}/notification-recipients/{recipient_id}')
 def save_notification_recipient(home_id:str,recipient_id:str,payload:m.NotificationRecipientUpdate,current:Current):

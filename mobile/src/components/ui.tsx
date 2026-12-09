@@ -501,7 +501,6 @@ export const EventCard = ({ event }: { event: Event }) => (
         <Text style={[s.text, { fontFamily: fonts.bold, flex: 1 }]}>
           {eventNames[event.kind]}
         </Text>
-        <StatusBadge text={event.status} danger={event.status === "OPEN"} />
       </View>
       <Label muted>
         {event.room_name || event.camera_name} · {dateTime(event.observed_at)}

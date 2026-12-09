@@ -21,7 +21,7 @@ def exercise_event_management(case, owner, viewer, outsider, device, home_id):
     for client in (owner, viewer):
         case.assertFalse(client.get(path).json()['is_read'])
     case.assertEqual(viewer.get(path + '/updates').status_code, 200)
-    case.assertEqual(viewer.post(actions, json={'action': 'safe'}).status_code, 403)
+    case.assertEqual(viewer.post(actions, json={'action': 'safe'}).status_code, 422)
     for missing in (f'/api/events/{uuid4()}', '/api/events/not-an-id'):
         case.assertEqual(owner.get(missing + '/updates').status_code, 404)
         case.assertEqual(owner.post(missing + '/read').status_code, 404)
@@ -36,9 +36,9 @@ def exercise_event_management(case, owner, viewer, outsider, device, home_id):
     for _ in range(2):
         case.assertEqual(owner.post(path + '/read').status_code, 200)
     event = owner.get(path).json()
-    case.assertEqual(event['status'], 'ACKNOWLEDGED')
+    case.assertEqual(event['status'], 'OPEN')
     case.assertTrue(event['is_read'])
-    case.assertEqual([entry['action'] for entry in event['actions']], ['acknowledge'])
+    case.assertEqual(event['actions'], [])
     counts = owner.get(active).json()
     case.assertEqual((counts['count'], counts['unread_count']), (1, 0))
     case.assertTrue(device.get(ota_job).json()['blocked'])
@@ -54,19 +54,21 @@ def exercise_event_management(case, owner, viewer, outsider, device, home_id):
     case.assertEqual(owner.get(path + '/updates?page=3&page_size=1').json()['items'], [])
     case.assertEqual(owner.get(path + '/updates?page_size=0').status_code, 422)
 
-    case.assertEqual(owner.post(actions, json={'action': 'safe'}).status_code, 409)
-    case.assertEqual(owner.post(actions, json={'action': 'safe', 'confirm_abnormal': True, 'note': '  '}).status_code, 409)
-    result = owner.post(actions, json={'action': 'safe', 'confirm_abnormal': True, 'note': 'Đã kiểm tra'})
-    case.assertEqual(result.json()['status'], 'RESOLVED', result.text)
-    case.assertEqual(owner.post(actions, json={'action': 'false_alarm'}).status_code, 409)
-    case.assertFalse(device.get(ota_job).json()['blocked'])
-    case.assertEqual(owner.get(path + '/updates').json()['total'], 2)
-
-    other = device.post(endpoint, json={**payload, 'event_id': 'second-event', 'observation': 'recovered'}).json()
-    bulk = owner.post(f'/api/homes/{home_id}/events/read-all').json()
-    case.assertEqual(bulk, {'read_count': 1, 'acknowledged_count': 1})
+    for action in ('acknowledge','resolve','safe','false_alarm'):
+        case.assertEqual(owner.post(actions,json={'action':action,'confirm_abnormal':True,'note':'Checked'}).status_code,422)
+    # A read receipt must never bypass an abnormal device observation for OTA.
     case.assertTrue(device.get(ota_job).json()['blocked'])
-    result = owner.post(f"/api/events/{other['id']}/actions", json={'action': 'false_alarm'})
-    case.assertEqual(result.json()['status'], 'FALSE_ALARM', result.text)
+    recovered={**update,'sequence':3,'observation':'recovered'}
+    case.assertEqual(device.post(endpoint,json=recovered).status_code,200)
     case.assertFalse(device.get(ota_job).json()['blocked'])
+    other = device.post(endpoint, json={**payload, 'event_id': 'second-event', 'observation': 'recovered'}).json()
+    bulk_path=f'/api/homes/{home_id}/events/read-all'
+    case.assertEqual(owner.post(bulk_path).json(), {'read_count':1})
+    case.assertEqual(owner.post(bulk_path).json(), {'read_count':0})
+    case.assertTrue(owner.get(f"/api/events/{other['id']}").json()['is_read'])
+    case.assertFalse(viewer.get(f"/api/events/{other['id']}").json()['is_read'])
+    case.assertEqual(viewer.post(bulk_path).json(), {'read_count':1})
+    listing=f'/api/homes/{home_id}/events'
+    case.assertEqual(owner.get(listing,params={'page':1,'is_read':'false'}).json()['total'],0)
+    case.assertEqual(owner.get(listing,params={'page':1,'is_read':'true'}).json()['total'],2)
     return path, event_id

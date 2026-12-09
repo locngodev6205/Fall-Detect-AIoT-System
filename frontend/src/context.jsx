@@ -17,7 +17,7 @@ export function useResource(path, refresh = 0) {
     });
     return () => { active = false;controller.abort(); };
   }, [path, refresh, version]);
-  return { ...(state.path === path ? state : { data: null, error: '', loading: true }), reload: () => setVersion(v => v + 1) };
+  return { ...(state.path === path ? state : { data: null, error: '', loading: true }), reload: () => setVersion(v => v + 1), update: transform => setState(previous => previous.path === path ? { ...previous, data: transform(previous.data) } : previous) };
 }
 export function ResourceState({ resource, children }) {
   return <>
