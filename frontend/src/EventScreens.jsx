@@ -131,7 +131,7 @@ function EventRecord({ record, updates, camera, notify, readEvents, readingAlert
         </div>) : <Empty icon={ImageSquare} title="Chưa có ảnh hoặc clip" text="Cảnh báo vẫn được lưu khi thiết bị chưa gửi bằng chứng."/>}
         <p>Hệ thống nhận lúc {event.report?.received || dateTime(event.received_at)}</p>
       </section>
-      <section className="panel">
+      <section className="panel event-info-panel">
         <h2>Thông tin sự kiện</h2>
         <Badge tone={event.is_read ? 'gray' : event.severity === 'critical' ? 'red' : 'amber'}>{event.is_read ? 'Đã đọc' : 'Chưa đọc'}</Badge>
         {event.report?.severity && <p>Mức độ · {event.report.severity}</p>}
@@ -145,7 +145,7 @@ function EventRecord({ record, updates, camera, notify, readEvents, readingAlert
         </dl>}
         {!event.report?.facts?.length && event.payload.duration_s != null && <p>Thời lượng quan sát · {event.payload.duration_s} giây</p>}
         {event.report?.guidance && <><h3>Hướng xử lý</h3><p>{event.report.guidance}</p></>}
-        <p>{event.is_read ? 'Bạn đã đọc sự kiện này.' : 'Sự kiện chưa được bạn đánh dấu đã đọc.'}</p>
+        <p className="event-read-hint">{event.is_read ? 'Bạn đã đọc sự kiện này.' : 'Sự kiện chưa được bạn đánh dấu đã đọc.'}</p>
       </section>
     </div>
     <section className="panel spaced">
